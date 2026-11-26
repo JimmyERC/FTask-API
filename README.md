@@ -1,12 +1,12 @@
-# FTask API 🍅
+# FTask API
 
 API REST desarrollada con **Spring Boot** para gestionar proyectos y tareas con la **técnica Pomodoro** integrada. Permite personalizar los tiempos de concentración y descanso, iniciar sesión con contraseña u OTP enviado al correo, y consultar métricas de productividad con una estimación de la hora de finalización.
 
-> 🚧 Proyecto en desarrollo con fines de práctica y portafolio. El frontend se desarrollará en Angular en un repositorio aparte.
+> Proyecto en desarrollo con fines de práctica y portafolio. El frontend se desarrollará en Angular en un repositorio aparte.
 
 ---
 
-## 📋 Funcionalidades
+## Funcionalidades
 
 ### Autenticación y cuenta
 - Registro de usuario.
@@ -69,7 +69,7 @@ finishAt     = now + totalMinutes
 
 ---
 
-## 🗂️ Modelo de dominio
+## Modelo de dominio
 
 | Entidad | Atributos principales |
 |---|---|
@@ -84,7 +84,7 @@ finishAt     = now + totalMinutes
 
 ---
 
-## 🏛️ Arquitectura
+## Arquitectura
 
 El proyecto sigue **Clean Architecture**, organizado por funcionalidad:
 
@@ -103,10 +103,10 @@ com.jimmyerc.ftask
 
 ---
 
-## 🛠️ Tecnologías
+## Tecnologías
 
 - Java 25
-- Spring Boot 4.1
+- Spring Boot 4.2
 - Spring Web
 - Spring Data JPA (Hibernate)
 - Spring Security + JWT
@@ -118,7 +118,7 @@ com.jimmyerc.ftask
 
 ---
 
-## 🚀 Instalación
+## Instalación
 
 > Instrucciones pendientes; se completarán cuando el proyecto sea ejecutable.
 
@@ -130,7 +130,7 @@ cd FTask-API
 
 ---
 
-## 🗺️ Roadmap
+## Roadmap
 
 - [ ] Autenticación (registro, verificación de correo, login con contraseña/OTP)
 - [ ] Perfil de usuario
@@ -143,10 +143,10 @@ cd FTask-API
 
 ---
 
-## 📄 Licencia
+## Licencia
 
 Este proyecto está bajo la licencia [MIT](LICENSE).
 
-## 👤 Autor
+## Autor
 
 **Jimmy Ernesto Ramos Castaneda** — [GitHub](https://github.com/JimmyERC)
