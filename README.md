@@ -76,11 +76,11 @@ finishAt     = now + totalMinutes
 | **User** | email, username, password, profilePicture, emailVerified, createdAt, updatedAt |
 | **Project** | name, description, status, user, createdAt, updatedAt, deletedAt |
 | **Task** | name, description, estimatedPomodoros, completedPomodoros, status, project, createdAt, updatedAt, deletedAt |
-
-> Los proyectos y tareas eliminados se ocultan de forma permanente (no hay papelera ni restauración).
 | **PomodoroSession** | task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`) |
 | **PomodoroSettings** | focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, user |
 | **OtpCode** | user, code, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, used |
+
+> Los proyectos y tareas eliminados se ocultan de forma permanente (no hay papelera ni restauración).
 
 ---
 
