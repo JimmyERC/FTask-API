@@ -2,20 +2,12 @@ spring:
   application:
     name: ftask-api
 
-  # Loads local secrets from .env (git-ignored). Real environment variables
-  # take precedence, so production never depends on this file.
-  config:
-    import: "optional:file:.env[.properties]"
+  profiles:
+    # Profile used when none is given. Render sets SPRING_PROFILES_ACTIVE=prod.
+    default: dev
 
   datasource:
-    # Supabase Session pooler (port 5432), e.g.
-    # jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
     hikari:
-      # The Supabase free tier limits pooler connections; keep the pool small.
-      maximum-pool-size: ${DB_POOL_SIZE:5}
       # Every pooled connection uses our schema as its search_path.
       schema: ${spring.flyway.default-schema}
 
