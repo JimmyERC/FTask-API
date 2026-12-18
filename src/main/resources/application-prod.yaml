@@ -1,0 +1,14 @@
+# Production (Render): real Supabase database. Values come from environment
+# variables; locally they can come from the git-ignored .env file.
+spring:
+  config:
+    import: "optional:file:.env[.properties]"
+  datasource:
+    # Supabase Session pooler (port 5432), e.g.
+    # jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # The Supabase free tier limits pooler connections; keep the pool small.
+      maximum-pool-size: ${DB_POOL_SIZE:5}

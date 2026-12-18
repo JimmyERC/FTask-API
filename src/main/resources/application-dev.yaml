@@ -1,0 +1,6 @@
+# Local development: database from the Supabase CLI (supabase start).
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:54322/postgres
+    username: postgres
+    password: postgres
