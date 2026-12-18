@@ -120,12 +120,69 @@ com.jimmyerc.ftask
 
 ## Instalación
 
-> Instrucciones pendientes; se completarán cuando el proyecto sea ejecutable.
+### Requisitos
+
+- [Java 25](https://adoptium.net/)
+- [Docker Desktop](https://docs.docker.com/desktop/) (o Docker Engine)
+- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
+
+No hace falta instalar Maven: el proyecto incluye el Maven Wrapper (`./mvnw`).
+
+### Levantar el entorno local
+
+1. Clonar el repositorio:
+
+   ```bash
+   git clone https://github.com/JimmyERC/FTask-API.git
+   cd FTask-API
+   ```
+
+2. Abrir Docker Desktop y esperar a que el motor esté en marcha.
+
+   > En Linux, si `docker` no conecta, activa el contexto de Docker Desktop con `docker context use desktop-linux`.
+
+3. Levantar Supabase en local (la primera vez descarga las imágenes y tarda unos minutos):
+
+   ```bash
+   supabase start
+   ```
+
+   La base de datos queda en `127.0.0.1:54322` y Supabase Studio en <http://127.0.0.1:54323>.
+
+4. Arrancar la API:
+
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+   Usa el perfil `dev` por defecto, conectado al Supabase local. Flyway crea el esquema `ftask` y aplica las migraciones al arrancar. La API queda en <http://localhost:8080>.
+
+Para detener Supabase al terminar (los datos se conservan):
 
 ```bash
-git clone https://github.com/JimmyERC/FTask-API.git
-cd FTask-API
-./mvnw spring-boot:run
+supabase stop
+```
+
+### Ejecutar los tests
+
+```bash
+./mvnw test
+```
+
+Los tests necesitan **Docker en marcha**, pero **no** Supabase: [Testcontainers](https://testcontainers.com/) crea un PostgreSQL 17 desechable para cada ejecución.
+
+### Perfiles
+
+| Perfil | Base de datos | Cómo se activa |
+|---|---|---|
+| `dev` | Supabase local (Supabase CLI) | Por defecto, sin configuración |
+| `prod` | Supabase en la nube | `SPRING_PROFILES_ACTIVE=prod`, con las credenciales en variables de entorno o en un archivo `.env` (ver `.env.example`) |
+
+Para ejecutar en local contra la base de datos de Supabase en la nube:
+
+```bash
+cp .env.example .env   # rellenar con las credenciales reales
+./mvnw spring-boot:run -Dspring-boot.run.profiles=prod
 ```
 
 ---
