@@ -30,3 +30,36 @@ spring:
     # exposes through its Data API. Flyway creates it if it is missing.
     default-schema: ftask
     schemas: ftask
+
+  mail:
+    default-encoding: UTF-8
+
+  web:
+    # Validation messages in English, whatever the machine or the client's language.
+    locale: en
+    locale-resolver: fixed
+
+  servlet:
+    multipart:
+      # Profile pictures; the use case also checks the size and the format.
+      max-file-size: 2MB
+      max-request-size: 3MB
+
+ftask:
+  security:
+    jwt:
+      issuer: ftask-api
+  auth:
+    tokens:
+      access-token-ttl: 1h
+      refresh-token-ttl: 30d
+    otp:
+      length: 6
+      ttl: 10m
+      max-attempts: 5
+      resend-cooldown: 60s
+  mail:
+    from-name: FTask
+  storage:
+    supabase:
+      bucket: avatars
