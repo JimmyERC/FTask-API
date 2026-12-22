@@ -370,6 +370,31 @@ Los dos campos son opcionales; solo cambia lo que envíes. `"description": ""` b
 - [ ] Enviar solo `name` conserva la descripción.
 - [ ] `"name": "   "` → `400`.
 
+### Completar un proyecto
+
+`POST {{baseUrl}}/api/v1/projects/{{projectId}}/complete`
+
+Sin body. **Respuesta `200`:** el proyecto con `status: "COMPLETED"` y `completedAt` con la fecha.
+
+Se marca a mano, aunque tenga tareas sin terminar. Cuando existan las tareas (#14/#15), completar el proyecto también completará todas sus tareas, conservando sus Pomodoros.
+
+**Qué validar**
+- [ ] El proyecto aparece con `?status=COMPLETED`.
+- [ ] Completarlo otra vez → `409`.
+- [ ] El proyecto de otro usuario → `404`.
+
+### Reabrir un proyecto
+
+`POST {{baseUrl}}/api/v1/projects/{{projectId}}/reopen`
+
+Sin body. **Respuesta `200`:** el proyecto vuelve a `IN_PROGRESS` si alguna de sus tareas tiene Pomodoros registrados, o a `PENDING` si no. `completedAt` vuelve a `null`.
+
+Cuando existan las tareas (#14/#15), sus tareas volverán a como estaban antes de completar el proyecto: las que completó el proyecto recuperarán su estado previo y las que ya estaban completadas seguirán así.
+
+**Qué validar**
+- [ ] Sin tareas, vuelve a `PENDING`.
+- [ ] Reabrir un proyecto que no está completado → `409`.
+
 ### Eliminar un proyecto
 
 `DELETE {{baseUrl}}/api/v1/projects/{{projectId}}`

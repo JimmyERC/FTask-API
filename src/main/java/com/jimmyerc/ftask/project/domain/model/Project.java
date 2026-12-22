@@ -1,5 +1,6 @@
 package com.jimmyerc.ftask.project.domain.model;
 
+import com.jimmyerc.ftask.shared.domain.exception.ConflictException;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -50,6 +51,28 @@ public class Project {
 	/** A blank description removes it. */
 	public void describe(String description, Instant now) {
 		this.description = blankToNull(description);
+		updatedAt = now;
+	}
+
+	/** Marked by hand; its tasks are completed with it (see the task module). */
+	public void complete(Instant now) {
+		if (status == ProjectStatus.COMPLETED) {
+			throw new ConflictException("The project is already completed");
+		}
+		status = ProjectStatus.COMPLETED;
+		completedAt = now;
+		updatedAt = now;
+	}
+
+	/**
+	 * Goes back to {@code IN_PROGRESS} if any of its tasks has Pomodoros, otherwise to {@code PENDING}.
+	 */
+	public void reopen(boolean hasRegisteredPomodoros, Instant now) {
+		if (status != ProjectStatus.COMPLETED) {
+			throw new ConflictException("Only a completed project can be reopened");
+		}
+		status = hasRegisteredPomodoros ? ProjectStatus.IN_PROGRESS : ProjectStatus.PENDING;
+		completedAt = null;
 		updatedAt = now;
 	}
 
