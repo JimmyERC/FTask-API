@@ -1,5 +1,6 @@
 package com.jimmyerc.ftask.project.application;
 
+import com.jimmyerc.ftask.project.domain.event.ProjectDeletedEvent;
 import com.jimmyerc.ftask.project.domain.exception.ProjectNotFoundException;
 import com.jimmyerc.ftask.project.domain.model.Project;
 import com.jimmyerc.ftask.project.domain.model.ProjectStatus;
@@ -8,18 +9,21 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Create, read, update and delete the projects of one user. */
+/** Create, read, update and delete the projects of one user. Deleting one also hides its tasks. */
 @Service
 public class ManageProjectsUseCase {
 
 	private final ProjectRepository projects;
+	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
-	public ManageProjectsUseCase(ProjectRepository projects, Clock clock) {
+	public ManageProjectsUseCase(ProjectRepository projects, ApplicationEventPublisher events, Clock clock) {
 		this.projects = projects;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -57,6 +61,7 @@ public class ManageProjectsUseCase {
 		Project project = find(userId, projectId);
 		project.delete(clock.instant());
 		projects.save(project);
+		events.publishEvent(new ProjectDeletedEvent(projectId));
 	}
 
 	private Project find(UUID userId, UUID projectId) {
