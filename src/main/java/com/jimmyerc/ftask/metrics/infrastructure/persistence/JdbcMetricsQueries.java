@@ -1,9 +1,11 @@
 package com.jimmyerc.ftask.metrics.infrastructure.persistence;
 
+import com.jimmyerc.ftask.metrics.domain.model.FinishEstimate;
 import com.jimmyerc.ftask.metrics.domain.model.Metrics;
 import com.jimmyerc.ftask.metrics.domain.model.Period;
 import com.jimmyerc.ftask.metrics.domain.port.MetricsQueries;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -32,6 +34,14 @@ class JdbcMetricsQueries implements MetricsQueries {
 					AND p.status = 'IN_PROGRESS') AS in_progress_projects
 			""";
 
+	private static final String REMAINING_SQL = """
+			SELECT count(*) AS pending_tasks,
+				coalesce(sum(greatest(0, t.estimated_pomodoros - t.completed_pomodoros)), 0) AS remaining_pomodoros
+			FROM tasks t
+			WHERE t.user_id = :userId AND t.deleted_at IS NULL AND t.status <> 'COMPLETED'
+				AND (CAST(:projectId AS uuid) IS NULL OR t.project_id = :projectId)
+			""";
+
 	private final NamedParameterJdbcTemplate jdbc;
 
 	JdbcMetricsQueries(NamedParameterJdbcTemplate jdbc) {
@@ -47,6 +57,15 @@ class JdbcMetricsQueries implements MetricsQueries {
 		return jdbc.queryForObject(SQL, params, (rs, row) -> new Metrics(rs.getLong("completed_pomodoros"),
 				rs.getLong("focus_seconds"), rs.getLong("completed_tasks"), rs.getLong("completed_projects"),
 				rs.getLong("in_progress_projects")));
+	}
+
+	@Override
+	public FinishEstimate.RemainingWork remainingWork(UUID userId, UUID projectId) {
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("userId", userId)
+				.addValue("projectId", projectId, Types.OTHER);
+		return jdbc.queryForObject(REMAINING_SQL, params, (rs, row) -> new FinishEstimate.RemainingWork(
+				rs.getInt("pending_tasks"), rs.getInt("remaining_pomodoros")));
 	}
 
 }
