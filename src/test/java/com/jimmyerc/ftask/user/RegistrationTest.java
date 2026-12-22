@@ -36,7 +36,9 @@ class RegistrationTest extends IntegrationTest {
 				.containsEntry("short_break_minutes", 5)
 				.containsEntry("long_break_minutes", 15)
 				.containsEntry("long_break_interval", 4)
-				.containsEntry("auto_complete_tasks", false);
+				.containsEntry("auto_complete_tasks", false)
+				.containsEntry("auto_start_breaks", false)
+				.containsEntry("auto_start_focus", false);
 	}
 
 	@Test
