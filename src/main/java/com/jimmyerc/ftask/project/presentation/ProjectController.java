@@ -1,0 +1,65 @@
+package com.jimmyerc.ftask.project.presentation;
+
+import com.jimmyerc.ftask.project.application.ManageProjectsUseCase;
+import com.jimmyerc.ftask.project.domain.model.ProjectStatus;
+import com.jimmyerc.ftask.project.presentation.ProjectRequests.CreateProjectRequest;
+import com.jimmyerc.ftask.project.presentation.ProjectRequests.UpdateProjectRequest;
+import com.jimmyerc.ftask.shared.presentation.CurrentUserId;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/projects")
+class ProjectController {
+
+	private final ManageProjectsUseCase projects;
+
+	ProjectController(ManageProjectsUseCase projects) {
+		this.projects = projects;
+	}
+
+	@PostMapping
+	ResponseEntity<ProjectResponse> create(@CurrentUserId UUID userId,
+			@Valid @RequestBody CreateProjectRequest request) {
+		var project = ProjectResponse.from(projects.create(userId, request.name(), request.description()));
+		return ResponseEntity.created(URI.create("/api/v1/projects/" + project.id())).body(project);
+	}
+
+	@GetMapping
+	List<ProjectResponse> list(@CurrentUserId UUID userId,
+			@RequestParam(required = false) ProjectStatus status) {
+		return projects.list(userId, status).stream().map(ProjectResponse::from).toList();
+	}
+
+	@GetMapping("/{projectId}")
+	ProjectResponse get(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
+		return ProjectResponse.from(projects.get(userId, projectId));
+	}
+
+	@PatchMapping("/{projectId}")
+	ProjectResponse update(@CurrentUserId UUID userId, @PathVariable UUID projectId,
+			@Valid @RequestBody UpdateProjectRequest request) {
+		return ProjectResponse.from(projects.update(userId, projectId, request.name(), request.description()));
+	}
+
+	@DeleteMapping("/{projectId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void delete(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
+		projects.delete(userId, projectId);
+	}
+
+}
