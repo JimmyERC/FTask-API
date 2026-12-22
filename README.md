@@ -1,5 +1,7 @@
 # FTask API
 
+[![CI](https://github.com/JimmyERC/FTask-API/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/JimmyERC/FTask-API/actions/workflows/ci.yml)
+
 API REST desarrollada con **Spring Boot** para gestionar proyectos y tareas con la **técnica Pomodoro** integrada. Permite personalizar los tiempos de concentración y descanso, iniciar sesión con contraseña u OTP enviado al correo, y consultar métricas de productividad con una estimación de la hora de finalización.
 
 > Proyecto en desarrollo con fines de práctica y portafolio. El frontend se desarrollará en Angular en un repositorio aparte.
