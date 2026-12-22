@@ -1,0 +1,25 @@
+# Local development: everything comes from the Supabase CLI (supabase start).
+spring:
+  config:
+    import: "optional:file:.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:54322/postgres
+    username: postgres
+    password: postgres
+  mail:
+    # Mailpit (local_smtp in supabase/config.jsonc); inbox at http://127.0.0.1:54324
+    host: 127.0.0.1
+    port: 54325
+
+ftask:
+  security:
+    jwt:
+      # Development only. Production reads JWT_SECRET.
+      secret: dev-only-secret-change-me-0123456789abcdef
+  mail:
+    from: no-reply@ftask.local
+  storage:
+    supabase:
+      url: http://127.0.0.1:54321
+      # SECRET_KEY printed by `supabase status`. Only profile pictures need it.
+      secret-key: ${SUPABASE_LOCAL_SECRET_KEY:}

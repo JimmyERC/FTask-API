@@ -1,0 +1,26 @@
+package com.jimmyerc.ftask.task.presentation;
+
+import com.jimmyerc.ftask.task.domain.model.Task;
+import com.jimmyerc.ftask.task.domain.model.TaskStatus;
+import java.time.Instant;
+import java.util.UUID;
+
+public record TaskResponse(
+		UUID id,
+		UUID projectId,
+		String name,
+		String description,
+		int estimatedPomodoros,
+		int completedPomodoros,
+		TaskStatus status,
+		Instant createdAt,
+		Instant updatedAt,
+		Instant completedAt) {
+
+	static TaskResponse from(Task task) {
+		return new TaskResponse(task.getId(), task.getProjectId(), task.getName(), task.getDescription(),
+				task.getEstimatedPomodoros(), task.getCompletedPomodoros(), task.getStatus(), task.getCreatedAt(),
+				task.getUpdatedAt(), task.getCompletedAt());
+	}
+
+}

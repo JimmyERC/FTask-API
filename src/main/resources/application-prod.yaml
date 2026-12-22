@@ -1,0 +1,50 @@
+# Production (Render): real Supabase project and Gmail. Values come from
+# environment variables; locally they can come from the git-ignored .env file.
+spring:
+  config:
+    import: "optional:file:.env[.properties]"
+  datasource:
+    # Supabase Session pooler (port 5432), e.g.
+    # jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # The Supabase free tier limits pooler connections; keep the pool small.
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+  mail:
+    # Gmail SMTP with an app password (Google account > Security > App passwords).
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": true
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+
+ftask:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+  mail:
+    from: ${MAIL_USERNAME}
+  storage:
+    supabase:
+      url: ${SUPABASE_URL}
+      secret-key: ${SUPABASE_SECRET_KEY}
+
+# Render terminates HTTPS in its proxy: trust X-Forwarded-* so generated URLs
+# (such as the Swagger "servers" entry) use https and the public host.
+server:
+  forward-headers-strategy: framework
+
+# Swagger UI is off in production unless SWAGGER_ENABLED=true.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}

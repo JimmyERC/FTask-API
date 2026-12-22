@@ -1,0 +1,17 @@
+# Tests: the database comes from Testcontainers; mail and storage are replaced
+# by in-memory fakes (TestDoublesConfiguration), these values are never used.
+spring:
+  mail:
+    host: localhost
+    port: 2525
+
+ftask:
+  security:
+    jwt:
+      secret: test-only-secret-0123456789abcdef0123456789
+  mail:
+    from: test@ftask.local
+  storage:
+    supabase:
+      url: http://storage.test
+      secret-key: test-key

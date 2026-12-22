@@ -2,20 +2,12 @@ spring:
   application:
     name: ftask-api
 
-  # Loads local secrets from .env (git-ignored). Real environment variables
-  # take precedence, so production never depends on this file.
-  config:
-    import: "optional:file:.env[.properties]"
+  profiles:
+    # Profile used when none is given. Render sets SPRING_PROFILES_ACTIVE=prod.
+    default: dev
 
   datasource:
-    # Supabase Session pooler (port 5432), e.g.
-    # jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
     hikari:
-      # The Supabase free tier limits pooler connections; keep the pool small.
-      maximum-pool-size: ${DB_POOL_SIZE:5}
       # Every pooled connection uses our schema as its search_path.
       schema: ${spring.flyway.default-schema}
 
@@ -38,3 +30,68 @@ spring:
     # exposes through its Data API. Flyway creates it if it is missing.
     default-schema: ftask
     schemas: ftask
+
+  mail:
+    default-encoding: UTF-8
+
+  web:
+    # Validation messages in English, whatever the machine or the client's language.
+    locale: en
+    locale-resolver: fixed
+
+  servlet:
+    multipart:
+      # Profile pictures; the use case also checks the size and the format.
+      max-file-size: 2MB
+      max-request-size: 3MB
+
+ftask:
+  security:
+    jwt:
+      issuer: ftask-api
+  auth:
+    tokens:
+      access-token-ttl: 1h
+      refresh-token-ttl: 30d
+    otp:
+      length: 6
+      ttl: 10m
+      max-attempts: 5
+      resend-cooldown: 60s
+  mail:
+    from-name: FTask
+  storage:
+    supabase:
+      bucket: avatars
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    # Sorted, collapsed, and the token survives a page reload.
+    operations-sorter: method
+    tags-sorter: alpha
+    doc-expansion: none
+    persist-authorization: true
+  default-produces-media-type: application/json
+
+server:
+  # Render passes the port in PORT.
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    # Checking SMTP on every probe would hit Gmail; a mail outage must not take the API down.
+    mail:
+      enabled: false

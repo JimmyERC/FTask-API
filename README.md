@@ -1,61 +1,96 @@
 # FTask API
 
-API REST desarrollada con **Spring Boot** para gestionar proyectos y tareas con la **técnica Pomodoro** integrada. Permite personalizar los tiempos de concentración y descanso, iniciar sesión con contraseña u OTP enviado al correo, y consultar métricas de productividad con una estimación de la hora de finalización.
+[![CI](https://github.com/JimmyERC/FTask-API/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/JimmyERC/FTask-API/actions/workflows/ci.yml)
 
-> Proyecto en desarrollo con fines de práctica y portafolio. El frontend se desarrollará en Angular en un repositorio aparte.
+API REST con **Spring Boot** para organizar proyectos y tareas con la **técnica Pomodoro** integrada. Lleva la cuenta real de los Pomodoros de cada tarea, calcula métricas de productividad en la zona horaria del usuario y estima a qué hora terminarás lo que tienes pendiente.
+
+FTask nació como una herramienta personal: la uso para mi propio trabajo y estudio. También es un proyecto de portafolio, construido con prácticas de un equipo real: Clean Architecture, tests de integración contra PostgreSQL real, CI/CD y despliegue en contenedores. El frontend en Angular vivirá en un repositorio aparte.
+
+---
+
+## Índice
+
+- [Puntos destacados](#puntos-destacados)
+- [Funcionalidades](#funcionalidades)
+- [Endpoints](#endpoints)
+- [Modelo de dominio](#modelo-de-dominio)
+- [Arquitectura](#arquitectura)
+- [Tecnologías](#tecnologías)
+- [Instalación](#instalación)
+- [Calidad y CI/CD](#calidad-y-cicd)
+- [Despliegue](#despliegue)
+- [Roadmap](#roadmap)
+
+---
+
+## Puntos destacados
+
+- **Clean Architecture por funcionalidad:** el dominio no conoce Spring ni JPA, los casos de uso dependen de puertos, y los módulos se comunican con eventos para no crear dependencias circulares.
+- **Autenticación completa y sin estado:** registro con verificación de correo, login con contraseña **o** con código OTP, access token JWT de 1 h y refresh token de 30 días que se rota en cada uso (si se reutiliza uno revocado, se cierran todas las sesiones).
+- **Reglas de negocio con memoria:** al reabrir un proyecto completado, cada tarea vuelve exactamente al estado que tenía antes.
+- **Métricas en la zona horaria del usuario:** "hoy" y "esta semana" significan lo mismo para quien vive en El Salvador que para quien vive en Tokio, cambios de horario incluidos.
+- **Errores homogéneos** con [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) en toda la API.
+- **Tests contra PostgreSQL real** con Testcontainers (135 tests), ejecutados en cada Pull Request.
+- **Entrega continua:** cada merge en `main` se prueba, se publica como imagen Docker en GHCR y se despliega en Render.
 
 ---
 
 ## Funcionalidades
 
-### Autenticación y cuenta
-- Registro de usuario.
-- Verificación de correo electrónico.
+### Cuenta y autenticación
+- Registro libre con verificación de correo mediante un código de 6 dígitos.
 - Inicio de sesión con **contraseña** o con **código OTP** enviado al correo.
-- Edición de perfil: nombre de usuario y foto de perfil.
-- Cambio de contraseña.
+- Códigos de un solo uso: se guardan cifrados (BCrypt), caducan a los 10 min, admiten 5 intentos y se pueden reenviar como máximo una vez por minuto.
+- Contraseñas de 8 a 72 caracteres, guardadas con BCrypt.
+- Perfil editable: nombre de usuario, zona horaria y foto de perfil (jpg, png o webp, hasta 2 MB, guardada en Supabase Storage).
+- Cambio de contraseña: cierra todas las sesiones abiertas.
+- **Zona horaria** (IANA, p. ej. `America/El_Salvador`): el frontend la envía al registrarse; si no llega, se usa `America/El_Salvador`.
 
 ### Proyectos
-- CRUD de proyectos.
-- Estados: `PENDING`, `IN_PROGRESS`, `COMPLETED`.
-- El proyecto pasa a `IN_PROGRESS` automáticamente cuando una de sus tareas pasa a `IN_PROGRESS`.
-- Un proyecto completado puede reabrirse.
-- El proyecto se marca como `COMPLETED` manualmente.
-- Eliminación lógica (`deleted_at`): al eliminar un proyecto también se ocultan sus tareas, pero sus sesiones Pomodoro se conservan para las métricas históricas (la confirmación la gestiona el frontend).
+- Estados `PENDING`, `IN_PROGRESS` y `COMPLETED`. Un proyecto nuevo empieza en `PENDING`.
+- Pasa a `IN_PROGRESS` en cuanto una de sus tareas pasa a `IN_PROGRESS`.
+- **Completar** un proyecto (a mano) completa también todas sus tareas, que conservan sus Pomodoros.
+- **Reabrir** un proyecto lo deja en `IN_PROGRESS` si alguna tarea tiene Pomodoros, o en `PENDING` si no. Sus tareas vuelven a como estaban:
+  - las que completó el proyecto recuperan su estado anterior (una `PENDING` que recibió Pomodoros mientras tanto vuelve como `IN_PROGRESS`);
+  - las que ya estaban completadas antes siguen completadas.
+- Eliminación lógica: un proyecto eliminado oculta sus tareas, pero sus sesiones Pomodoro se conservan para las métricas. No hay papelera ni restauración.
 
 ### Tareas
-- CRUD de tareas asociadas a un proyecto.
-- Pomodoros estimados y pomodoros completados por tarea (los completados pueden superar a los estimados).
-- Estados: `PENDING`, `IN_PROGRESS`, `COMPLETED`.
-- La tarea pasa a `IN_PROGRESS` al iniciar su primer Pomodoro.
-- Se puede completar manualmente en cualquier momento, aunque no haya alcanzado su meta de Pomodoros.
-- Opcional: completar automáticamente al alcanzar la meta de Pomodoros (configurable por usuario).
-- Una tarea completada puede reabrirse: vuelve a `IN_PROGRESS` si tiene Pomodoros registrados (lo que también reabre su proyecto) o a `PENDING` si no tiene.
-- Eliminación lógica (`deleted_at`).
+- Pertenecen a un proyecto. Tienen Pomodoros **estimados** (1 a 100) y **completados**, que pueden superar la estimación.
+- Pasan a `IN_PROGRESS` con su primera sesión Pomodoro.
+- Se pueden completar a mano en cualquier momento, aunque no hayan llegado a su estimación.
+- Al **reabrirlas** vuelven a `IN_PROGRESS` si tienen Pomodoros (y eso reabre su proyecto) o a `PENDING` si no.
+- Crear o reabrir una tarea en un proyecto completado reabre el proyecto.
+- Eliminación lógica.
 
 ### Pomodoro
-- Registro de sesiones Pomodoro de concentración con estado `COMPLETED` o `INTERRUPTED`.
-- Los descansos no se registran como sesiones; solo se usan para calcular la estimación de finalización.
-- Las sesiones interrumpidas conservan su duración real para las métricas de tiempo.
-- Configuración personalizable por usuario:
+- **El cronómetro vive en el frontend.** La API recibe cada sesión de concentración ya terminada (`startedAt`, `endedAt`, `status`).
+- Una sesión `COMPLETED` suma un Pomodoro a la tarea. Una `INTERRUPTED` no lo suma, pero guarda su duración real para las métricas de tiempo.
+- También se pueden registrar sesiones en tareas completadas: siguen `COMPLETED` y suman Pomodoros (útil cuando la estimación se quedó corta).
+- Los descansos no se registran; solo cuentan para la estimación de finalización.
+- Configuración por usuario:
 
-| Parámetro | Valor por defecto |
-|---|---|
-| Tiempo de concentración | 25 min |
-| Descanso corto | 5 min |
-| Descanso largo | 15 min |
-| Pomodoros antes del descanso largo | 4 |
-| Completar tareas automáticamente al alcanzar la meta | Desactivado |
+| Parámetro | Por defecto | Rango |
+|---|---|---|
+| Concentración | 25 min | 1–300 min |
+| Descanso corto | 5 min | 1–300 min |
+| Descanso largo | 15 min | 1–300 min |
+| Sesiones antes del descanso largo | 4 | 1–10 |
+| `autoCompleteTasks`: completar la tarea al llegar a su estimación | Desactivado | — |
+| `autoStartBreaks`: el descanso empieza solo al terminar la concentración | Desactivado | — |
+| `autoStartFocus`: la concentración empieza sola al terminar el descanso | Desactivado | — |
+
+> `autoCompleteTasks` lo aplica la API al registrar sesiones. `autoStartBreaks` y `autoStartFocus` los aplica el frontend; la API solo los guarda.
 
 ### Métricas
-- Filtrables por período: **hoy**, **esta semana** (de lunes a domingo), **este mes** y **este año**, calculados según la zona horaria del usuario.
+- Por período: **hoy**, **esta semana** (de lunes a domingo), **este mes** y **este año**, calculados en la zona horaria del usuario.
 - Pomodoros completados.
-- Tiempo total de concentración (incluye Pomodoros interrumpidos).
-- Tareas completadas.
-- Proyectos completados y en proceso.
-- **Estimación de finalización** (fecha y hora) de las tareas pendientes, incluyendo pomodoros y descansos.
+- Tiempo total de concentración, incluidas las sesiones interrumpidas.
+- Tareas completadas y proyectos completados en el período (si se reabren, dejan de contar).
+- Proyectos en proceso en este momento.
 
-#### Cálculo de la estimación
+### Estimación de finalización
+Fecha y hora en que terminarías tus tareas sin completar si empezaras ahora, encadenando Pomodoros y descansos según tu configuración (sin descanso tras el último). Se puede limitar a un proyecto.
 
 ```
 n            = Σ max(0, estimatedPomodoros - completedPomodoros) of unfinished tasks
@@ -67,78 +102,257 @@ totalMinutes = n * focusMinutes + shortBreaks * shortBreakMinutes + longBreaks *
 finishAt     = now + totalMinutes
 ```
 
+Ejemplo con la configuración por defecto y 5 Pomodoros pendientes: 5 × 25 + 3 × 5 + 1 × 15 = **155 min**.
+
+---
+
+## Endpoints
+
+Todas las rutas llevan el prefijo `/api/v1`. Salvo las de `/auth`, necesitan el header `Authorization: Bearer <accessToken>`.
+
+El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) está en [docs/API.md](docs/API.md). Con la API en marcha también puedes probarlos desde **Swagger UI**: <http://localhost:8080/swagger-ui.html>.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| **Autenticación** (pública) | | |
+| `POST` | `/auth/register` | Registrarse; envía un código de verificación |
+| `POST` | `/auth/verify-email` | Verificar el correo con el código |
+| `POST` | `/auth/verify-email/resend` | Reenviar el código de verificación |
+| `POST` | `/auth/login` | Iniciar sesión con contraseña |
+| `POST` | `/auth/login/otp/request` | Pedir un código de inicio de sesión |
+| `POST` | `/auth/login/otp/verify` | Iniciar sesión con el código |
+| `POST` | `/auth/refresh` | Renovar los tokens (rota el refresh token) |
+| `POST` | `/auth/logout` | Cerrar la sesión (revoca el refresh token) |
+| **Perfil** | | |
+| `GET` | `/users/me` | Ver mi perfil |
+| `PATCH` | `/users/me` | Cambiar nombre de usuario o zona horaria |
+| `PUT` | `/users/me/password` | Cambiar la contraseña |
+| `PUT` | `/users/me/profile-picture` | Subir la foto de perfil (`multipart/form-data`) |
+| `DELETE` | `/users/me/profile-picture` | Quitar la foto de perfil |
+| **Proyectos** | | |
+| `POST` | `/projects` | Crear un proyecto |
+| `GET` | `/projects?status=` | Listar mis proyectos, con filtro de estado opcional |
+| `GET` | `/projects/{id}` | Ver un proyecto |
+| `PATCH` | `/projects/{id}` | Editar nombre o descripción |
+| `POST` | `/projects/{id}/complete` | Completar el proyecto y sus tareas |
+| `POST` | `/projects/{id}/reopen` | Reabrir el proyecto y restaurar sus tareas |
+| `DELETE` | `/projects/{id}` | Eliminar el proyecto y ocultar sus tareas |
+| **Tareas** | | |
+| `POST` | `/projects/{id}/tasks` | Crear una tarea en un proyecto |
+| `GET` | `/projects/{id}/tasks?status=` | Listar las tareas de un proyecto |
+| `GET` | `/tasks?status=` | Listar todas mis tareas |
+| `GET` | `/tasks/{id}` | Ver una tarea |
+| `PATCH` | `/tasks/{id}` | Editar nombre, descripción o estimación |
+| `POST` | `/tasks/{id}/complete` | Completar la tarea |
+| `POST` | `/tasks/{id}/reopen` | Reabrir la tarea |
+| `DELETE` | `/tasks/{id}` | Eliminar la tarea |
+| **Pomodoro** | | |
+| `GET` | `/pomodoro/settings` | Ver mi configuración |
+| `PATCH` | `/pomodoro/settings` | Cambiar mi configuración (parcial) |
+| `POST` | `/tasks/{id}/sessions` | Registrar una sesión de concentración terminada |
+| `GET` | `/tasks/{id}/sessions` | Ver las sesiones de una tarea |
+| **Métricas** | | |
+| `GET` | `/metrics?period=` | Métricas de `TODAY`, `WEEK`, `MONTH` o `YEAR` |
+| `GET` | `/metrics/estimation?projectId=` | Estimación de finalización (global o de un proyecto) |
+
+Además, `GET /actuator/health` (sin prefijo y público) indica si la API está en marcha.
+
 ---
 
 ## Modelo de dominio
 
 | Entidad | Atributos principales |
 |---|---|
-| **User** | email, username, password, profilePicture, emailVerified, createdAt, updatedAt |
-| **Project** | name, description, status, user, createdAt, updatedAt, deletedAt |
-| **Task** | name, description, estimatedPomodoros, completedPomodoros, status, project, createdAt, updatedAt, deletedAt |
-| **PomodoroSession** | task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`) |
-| **PomodoroSettings** | focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, user |
-| **OtpCode** | user, code, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, used |
+| **User** | email, username, passwordHash, profilePicturePath, emailVerified, timezone, createdAt, updatedAt |
+| **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
+| **Task** | project, user, name, description, estimatedPomodoros, completedPomodoros, status, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
+| **PomodoroSession** | user, task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`), createdAt |
+| **PomodoroSettings** | user, focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, autoStartBreaks, autoStartFocus |
+| **OtpCode** | user, codeHash, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, attempts, used |
+| **RefreshToken** | user, tokenHash, expiresAt, revokedAt |
 
-> Los proyectos y tareas eliminados se ocultan de forma permanente (no hay papelera ni restauración).
+- `statusBeforeProjectCompletion` guarda el estado de la tarea cuando la completa su proyecto, para poder restaurarlo al reabrirlo.
+- El esquema `ftask` lo gestiona Flyway (`src/main/resources/db/migration`). Hibernate solo lo valida.
 
 ---
 
 ## Arquitectura
 
-El proyecto sigue **Clean Architecture**, organizado por funcionalidad:
+**Clean Architecture** organizada por funcionalidad. Cada módulo tiene cuatro capas, y las dependencias siempre apuntan hacia el dominio:
 
 ```
 com.jimmyerc.ftask
-├── task
-│   ├── domain          // Domain models and repository ports
-│   ├── application     // Use cases
-│   ├── infrastructure  // JPA entities, adapters, mappers
-│   └── presentation    // REST controllers and DTOs
-├── project
-├── pomodoro
-├── user
-└── shared              // Security (JWT), exception handling, config
+├── shared      // Security (JWT), Problem Details error handling, OpenAPI, config
+├── user        // Registration, profile, profile picture
+├── auth        // Email verification, OTP, login, refresh tokens
+├── project     // Projects and their status
+├── task        // Tasks and their status (depends on project)
+├── pomodoro    // Settings and focus sessions
+└── metrics     // Period metrics and finish estimation (read-only)
+
+Each module:
+├── domain          // Models, rules and ports: no Spring, no JPA
+├── application     // Use cases (transactions)
+├── infrastructure  // JPA entities, adapters, mail, storage
+└── presentation    // REST controllers and DTOs
 ```
+
+- **Sin ciclos entre módulos.** `task` depende de `project`, nunca al revés. Cuando `project` necesita algo de las tareas, publica un evento de Spring (`ProjectCompletedEvent`, `ProjectReopenedEvent`, `ProjectDeletedEvent`) o usa un puerto (`ProjectProgress`) que implementa `task`. Del mismo modo, `user` avisa a `auth` y a `pomodoro` con `UserRegisteredEvent` y `PasswordChangedEvent`.
+- **Errores:** el dominio lanza excepciones propias (`ResourceNotFound`, `Conflict`, `InvalidRequest`…) y un único `GlobalExceptionHandler` las convierte en Problem Details con el código HTTP adecuado.
+- **Métricas:** se calculan con consultas SQL agregadas de solo lectura, sin cargar entidades.
 
 ---
 
 ## Tecnologías
 
-- Java 25
-- Spring Boot 4.2
-- Spring Web
-- Spring Data JPA (Hibernate)
-- Spring Security + JWT
-- Spring Mail
-- Bean Validation
-- PostgreSQL (Supabase)
-- Flyway
-- Maven
+| Área | Tecnología |
+|---|---|
+| Lenguaje y framework | Java 25, Spring Boot 4.2 (Web MVC, Data JPA, Validation, Mail, Actuator) |
+| Seguridad | Spring Security como OAuth2 Resource Server: JWT HS256, BCrypt |
+| Datos | PostgreSQL 17 (Supabase), Flyway, Hibernate 7 |
+| Archivos | Supabase Storage (fotos de perfil) |
+| Correo | Gmail SMTP en producción; Mailpit en local |
+| Documentación | springdoc-openapi (OpenAPI 3.1 + Swagger UI) |
+| Tests | JUnit 5, AssertJ, MockMvcTester, Testcontainers |
+| Build y despliegue | Maven Wrapper, Docker (multi-stage), GitHub Actions, GHCR, Render |
 
 ---
 
 ## Instalación
 
-> Instrucciones pendientes; se completarán cuando el proyecto sea ejecutable.
+### Requisitos
+
+- [Java 25](https://adoptium.net/)
+- [Docker Desktop](https://docs.docker.com/desktop/) (o Docker Engine)
+- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
+
+No hace falta instalar Maven: el proyecto incluye el Maven Wrapper (`./mvnw`).
+
+### Levantar el entorno local
+
+1. Clona el repositorio:
+
+   ```bash
+   git clone https://github.com/JimmyERC/FTask-API.git
+   ```
+
+   ```bash
+   cd FTask-API
+   ```
+
+2. Abre Docker Desktop y espera a que el motor esté en marcha.
+
+   > En Linux, si `docker` no conecta, activa el contexto de Docker Desktop con `docker context use desktop-linux`.
+
+3. Levanta Supabase en local. La primera vez descarga las imágenes y tarda unos minutos:
+
+   ```bash
+   supabase start
+   ```
+
+   Quedan disponibles:
+
+   | Servicio | Dirección |
+   |---|---|
+   | PostgreSQL | `127.0.0.1:54322` |
+   | Supabase Studio | <http://127.0.0.1:54323> |
+   | Mailpit (bandeja de correo de pruebas: aquí llegan los códigos OTP) | <http://127.0.0.1:54324> |
+
+4. Solo la primera vez, crea el bucket de fotos de perfil definido en `supabase/config.jsonc`:
+
+   ```bash
+   supabase seed buckets
+   ```
+
+5. Para subir fotos de perfil en local, crea un archivo `.env` a partir de `.env.example` y pon en `SUPABASE_LOCAL_SECRET_KEY` el `SECRET_KEY` que muestra `supabase status`.
+
+   > Es la clave del stack local, pero GitHub la detecta como secreto y bloquea el push, por eso no va en el repositorio. El resto de la API funciona sin `.env`.
+
+6. Arranca la API:
+
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+   Usa el perfil `dev` por defecto, conectado al Supabase local. Flyway crea el esquema `ftask` y aplica las migraciones al arrancar. La API queda en <http://localhost:8080> y Swagger UI en <http://localhost:8080/swagger-ui.html>.
+
+Para detener Supabase al terminar (los datos se conservan):
 
 ```bash
-git clone https://github.com/JimmyERC/FTask-API.git
-cd FTask-API
-./mvnw spring-boot:run
+supabase stop
 ```
+
+### Probar la API
+
+1. Regístrate con `POST /api/v1/auth/register`.
+2. Abre Mailpit (<http://127.0.0.1:54324>) y copia el código que llegó.
+3. Verifica el correo con `POST /api/v1/auth/verify-email`.
+4. Inicia sesión con `POST /api/v1/auth/login` y usa el `accessToken` en el resto de endpoints. En Swagger UI, pégalo en **Authorize**.
+
+[docs/API.md](docs/API.md) tiene bodies de ejemplo y una lista de casos a validar para cada endpoint.
+
+### Perfiles
+
+| Perfil | Base de datos y servicios | Cómo se activa |
+|---|---|---|
+| `dev` | Supabase local; correos en Mailpit; Swagger activo | Por defecto, sin configuración |
+| `prod` | Supabase en la nube; correos por Gmail SMTP; Swagger apagado salvo con `SWAGGER_ENABLED=true` | `SPRING_PROFILES_ACTIVE=prod` (la imagen Docker ya lo fija), con las credenciales en variables de entorno |
+
+Todas las variables de `prod` están documentadas en [.env.example](.env.example). Para ejecutar en local contra Supabase en la nube, rellena el `.env` con los valores reales y arranca con:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=prod
+```
+
+---
+
+## Calidad y CI/CD
+
+Para ejecutar todos los tests:
+
+```bash
+./mvnw verify
+```
+
+- Los tests necesitan **Docker en marcha**, pero **no** Supabase ni `.env`: [Testcontainers](https://testcontainers.com/) crea un PostgreSQL 17 desechable en cada ejecución, y el correo y Storage se sustituyen por dobles en memoria.
+- La mayoría son tests de integración que recorren la API completa (HTTP → base de datos). Se suman tests unitarios del dominio para las reglas con casos límite: estados, períodos y zonas horarias, y fórmula de la estimación.
+
+Workflows de GitHub Actions:
+
+| Workflow | Cuándo se ejecuta | Qué hace |
+|---|---|---|
+| **CI** (`ci.yml`) | Cada PR hacia `development` o `main`, y cada push a `development` | `./mvnw verify` con Java 25 |
+| **CD** (`cd.yml`) | Cada merge en `main` (y los tags `v*`) | Tests → imagen en GHCR → deploy en Render |
+| **Dependabot** | Cada lunes | PRs con actualizaciones de Maven, GitHub Actions e imágenes Docker |
+
+El flujo de ramas y las convenciones de commits están en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## Despliegue
+
+La API se ejecuta en **Render** como contenedor Docker:
+
+- La imagen se construye en dos etapas (JDK para compilar y JRE 25 Alpine para ejecutar) y corre con un usuario sin privilegios.
+- La base de datos y Storage están en **Supabase**, y los correos salen por **Gmail**.
+- Render vigila `/actuator/health`.
+
+La configuración inicial, que se hace una sola vez, está paso a paso en [docs/DEPLOY.md](docs/DEPLOY.md): Supabase en la nube, Gmail, el paquete en GHCR, el servicio en Render y el *Deploy Hook*. Ahí también se explica cómo probar la imagen en local.
+
+> El plan gratuito de Render duerme el servicio tras unos 15 min sin uso; la primera petición tarda 30–60 s en despertarlo.
 
 ---
 
 ## Roadmap
 
-- [ ] Autenticación (registro, verificación de correo, login con contraseña/OTP)
-- [ ] Perfil de usuario
-- [ ] CRUD de proyectos
-- [ ] CRUD de tareas
-- [ ] Sesiones y configuración Pomodoro
-- [ ] Métricas y estimación de finalización
-- [ ] Documentación de la API (OpenAPI / Swagger)
+- [x] Autenticación (registro, verificación de correo, login con contraseña u OTP, refresh tokens)
+- [x] Perfil de usuario (nombre, zona horaria, foto)
+- [x] Proyectos y tareas (CRUD, completar, reabrir)
+- [x] Sesiones y configuración Pomodoro
+- [x] Métricas y estimación de finalización
+- [x] Documentación de la API (OpenAPI / Swagger)
+- [x] CI con GitHub Actions
+- [ ] Despliegue en Render (el pipeline está listo; falta crear el servicio, ver [docs/DEPLOY.md](docs/DEPLOY.md))
 - [ ] Frontend en Angular (repositorio aparte)
 
 ---

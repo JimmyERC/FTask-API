@@ -1,0 +1,69 @@
+package com.jimmyerc.ftask.pomodoro.application;
+
+import com.jimmyerc.ftask.pomodoro.domain.model.PomodoroSession;
+import com.jimmyerc.ftask.pomodoro.domain.model.SessionStatus;
+import com.jimmyerc.ftask.pomodoro.domain.port.PomodoroSessionRepository;
+import com.jimmyerc.ftask.project.application.ChangeProjectStatusUseCase;
+import com.jimmyerc.ftask.task.domain.exception.TaskNotFoundException;
+import com.jimmyerc.ftask.task.domain.model.Task;
+import com.jimmyerc.ftask.task.domain.port.TaskRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class RecordSessionUseCase {
+
+	private final PomodoroSessionRepository sessions;
+	private final TaskRepository tasks;
+	private final PomodoroSettingsUseCase settings;
+	private final ChangeProjectStatusUseCase projectStatus;
+	private final Clock clock;
+
+	public RecordSessionUseCase(PomodoroSessionRepository sessions, TaskRepository tasks,
+			PomodoroSettingsUseCase settings, ChangeProjectStatusUseCase projectStatus, Clock clock) {
+		this.sessions = sessions;
+		this.tasks = tasks;
+		this.settings = settings;
+		this.projectStatus = projectStatus;
+		this.clock = clock;
+	}
+
+	/**
+	 * Records a finished focus session and updates the task: first session → task and project
+	 * {@code IN_PROGRESS}; completed session → one more Pomodoro; with {@code autoCompleteTasks},
+	 * reaching the estimate completes the task. Completed tasks accept sessions too.
+	 */
+	@Transactional
+	public Result record(UUID userId, UUID taskId, Instant startedAt, Instant endedAt, SessionStatus status) {
+		Task task = findTask(userId, taskId);
+		Instant now = clock.instant();
+		PomodoroSession session = sessions.save(
+				PomodoroSession.record(userId, taskId, startedAt, endedAt, status, now));
+
+		boolean autoComplete = settings.get(userId).isAutoCompleteTasks();
+		boolean started = task.registerSession(session.isCompleted(), autoComplete, now);
+		tasks.save(task);
+		if (started) {
+			projectStatus.taskStarted(userId, task.getProjectId());
+		}
+		return new Result(session, task);
+	}
+
+	@Transactional(readOnly = true)
+	public List<PomodoroSession> list(UUID userId, UUID taskId) {
+		findTask(userId, taskId);
+		return sessions.findAllByTaskId(taskId);
+	}
+
+	private Task findTask(UUID userId, UUID taskId) {
+		return tasks.findByIdAndUserId(taskId, userId).orElseThrow(TaskNotFoundException::new);
+	}
+
+	public record Result(PomodoroSession session, Task task) {
+	}
+
+}
