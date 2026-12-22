@@ -200,7 +200,7 @@ cp .env.example .env   # rellenar con las credenciales reales
 
 ## Documentación de la API
 
-Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md).
+Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md). Con la API en marcha, Swagger UI está en <http://localhost:8080/swagger-ui.html> (en producción, solo con `SWAGGER_ENABLED=true`).
 
 ---
 
@@ -212,7 +212,7 @@ Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md).
 - [x] CRUD de tareas
 - [x] Sesiones y configuración Pomodoro
 - [x] Métricas y estimación de finalización
-- [ ] Documentación de la API (OpenAPI / Swagger)
+- [x] Documentación de la API (OpenAPI / Swagger)
 - [ ] Frontend en Angular (repositorio aparte)
 
 ---

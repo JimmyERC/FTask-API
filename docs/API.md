@@ -21,7 +21,8 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 
 1. Docker Desktop encendido y Supabase local en marcha: `supabase start`.
 2. API en marcha: `./mvnw spring-boot:run` → `http://localhost:8080`.
-3. Correos (códigos OTP): bandeja de Mailpit en <http://127.0.0.1:54324>. En local todos los correos llegan ahí, sea cual sea la dirección.
+3. **Swagger UI:** <http://localhost:8080/swagger-ui.html> (especificación en `/v3/api-docs`). Pulsa **Authorize**, pega el `accessToken` (sin `Bearer`) y podrás probar todos los endpoints desde el navegador; el token se conserva al recargar. En producción está desactivado salvo que se defina `SWAGGER_ENABLED=true`.
+4. Correos (códigos OTP): bandeja de Mailpit en <http://127.0.0.1:54324>. En local todos los correos llegan ahí, sea cual sea la dirección.
 
 ### Variables de Postman
 
