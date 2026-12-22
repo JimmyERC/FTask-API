@@ -1,0 +1,381 @@
+# FTask API — guía de endpoints y pruebas
+
+Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en el mismo PR de cada funcionalidad.
+
+## Índice
+
+- [Antes de empezar](#antes-de-empezar)
+- [Formato de errores](#formato-de-errores)
+- [Autenticación](#autenticación)
+- [Usuario y perfil](#usuario-y-perfil)
+- [Proyectos](#proyectos)
+
+---
+
+## Antes de empezar
+
+1. Docker Desktop encendido y Supabase local en marcha: `supabase start`.
+2. API en marcha: `./mvnw spring-boot:run` → `http://localhost:8080`.
+3. Correos (códigos OTP): bandeja de Mailpit en <http://127.0.0.1:54324>. En local todos los correos llegan ahí, sea cual sea la dirección.
+
+### Variables de Postman
+
+| Variable | Valor |
+|---|---|
+| `baseUrl` | `http://localhost:8080` |
+| `accessToken` | `accessToken` de la respuesta de login (dura 1 h) |
+| `refreshToken` | `refreshToken` de la respuesta de login (dura 30 días; cambia en cada refresh) |
+| `projectId` | `id` de un proyecto creado |
+
+Los endpoints protegidos necesitan el header:
+
+```
+Authorization: Bearer {{accessToken}}
+```
+
+Sin token, o con uno caducado o inválido, responden `401`.
+
+---
+
+## Formato de errores
+
+Todos los errores siguen el estándar [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`):
+
+```json
+{ "title": "Conflict", "status": 409, "detail": "The email is already registered" }
+```
+
+Los errores de validación (`400`) incluyen la lista de campos inválidos:
+
+```json
+{
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "One or more fields are invalid",
+  "errors": [
+    { "field": "email", "message": "must be a well-formed email address" }
+  ]
+}
+```
+
+| Código | Significado |
+|---|---|
+| `400` | Datos inválidos o regla de negocio incumplida |
+| `401` | Sin autenticar, credenciales o código incorrectos |
+| `403` | Autenticado, pero no permitido (p. ej. correo sin verificar) |
+| `404` | No existe, o pertenece a otro usuario |
+| `409` | Conflicto con el estado actual (duplicado, ya verificado) |
+| `413` | Archivo demasiado grande |
+| `429` | Demasiadas peticiones seguidas; espera un momento |
+| `503` | Falló un servicio externo (correo o Storage) |
+| `500` | Error inesperado (sin detalles internos) |
+
+---
+
+## Autenticación
+
+Endpoints públicos (no necesitan token).
+
+### Registrarse
+
+`POST {{baseUrl}}/api/v1/auth/register`
+
+```json
+{
+  "email": "jimmy@ftask.dev",
+  "username": "jimmy",
+  "password": "Secreta123",
+  "timezone": "America/El_Salvador"
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `email` | Obligatorio, formato de correo. Se guarda en minúsculas. |
+| `username` | Obligatorio, 3–30 caracteres. |
+| `password` | Obligatorio, 8–72 caracteres. |
+| `timezone` | Opcional, zona IANA (p. ej. `America/Mexico_City`). Por defecto `America/El_Salvador`. El frontend la enviará sola. |
+
+**Respuesta `201`:** el usuario, sin contraseña, con `emailVerified: false`. Se envía un código de verificación al correo y se crea la configuración Pomodoro por defecto.
+
+**Qué validar**
+- [ ] Llega el correo "FTask: verifica tu correo" a Mailpit con un código de 6 dígitos.
+- [ ] Repetir el registro con el mismo correo (aunque cambien mayúsculas) → `409`.
+- [ ] Correo mal formado, contraseña corta o `username` vacío → `400` con la lista de campos.
+- [ ] `"timezone": "Mars/Base"` → `400`. Sin `timezone` → se usa `America/El_Salvador`.
+- [ ] Intentar hacer login antes de verificar → `403`.
+
+### Verificar correo
+
+`POST {{baseUrl}}/api/v1/auth/verify-email`
+
+```json
+{ "email": "jimmy@ftask.dev", "code": "123456" }
+```
+
+**Respuesta `204`:** correo verificado.
+
+**Qué validar**
+- [ ] Código incorrecto, caducado (10 min) o ya usado → `400` con mensaje genérico.
+- [ ] Tras 5 intentos fallidos, el código deja de servir aunque sea el correcto.
+- [ ] Verificar un correo ya verificado → `409`.
+
+### Reenviar código de verificación
+
+`POST {{baseUrl}}/api/v1/auth/verify-email/resend`
+
+```json
+{ "email": "jimmy@ftask.dev" }
+```
+
+**Respuesta `202`:** `{ "message": "If the email can receive a code, it has been sent" }`
+
+**Qué validar**
+- [ ] Pedirlo antes de que pase 1 minuto desde el último código → `429`.
+- [ ] Tras reenviar, el código anterior ya no sirve; el nuevo sí.
+- [ ] Con un correo que no existe → `202` igualmente, y no llega ningún correo.
+- [ ] Con un correo ya verificado → `409`.
+
+### Iniciar sesión con contraseña
+
+`POST {{baseUrl}}/api/v1/auth/login`
+
+```json
+{ "email": "jimmy@ftask.dev", "password": "Secreta123" }
+```
+
+**Respuesta `200`:**
+
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "tokenType": "Bearer",
+  "expiresIn": 3600,
+  "refreshToken": "q3V0...",
+  "refreshExpiresIn": 2592000
+}
+```
+
+`expiresIn` y `refreshExpiresIn` están en segundos (1 h y 30 días).
+
+**Qué validar**
+- [ ] Contraseña incorrecta y correo inexistente dan la misma respuesta: `401` "Invalid email or password".
+- [ ] Correo sin verificar → `403`.
+- [ ] El `accessToken` abre `GET /api/v1/users/me`.
+
+### Pedir código para iniciar sesión sin contraseña
+
+`POST {{baseUrl}}/api/v1/auth/login/otp/request`
+
+```json
+{ "email": "jimmy@ftask.dev" }
+```
+
+**Respuesta `202`:** siempre el mismo mensaje, exista o no el correo.
+
+**Qué validar**
+- [ ] Llega "FTask: tu código de inicio de sesión" a Mailpit.
+- [ ] Pedirlo dos veces en menos de 1 minuto → solo llega un correo (la segunda petición se ignora en silencio).
+- [ ] Con un correo inexistente o sin verificar → `202` y no llega nada.
+
+### Iniciar sesión con código
+
+`POST {{baseUrl}}/api/v1/auth/login/otp/verify`
+
+```json
+{ "email": "jimmy@ftask.dev", "code": "123456" }
+```
+
+**Respuesta `200`:** mismo formato que el login con contraseña.
+
+**Qué validar**
+- [ ] Código incorrecto, caducado o ya usado → `401`.
+- [ ] El código solo sirve una vez.
+
+### Renovar la sesión
+
+`POST {{baseUrl}}/api/v1/auth/refresh`
+
+```json
+{ "refreshToken": "{{refreshToken}}" }
+```
+
+**Respuesta `200`:** tokens nuevos. El `refreshToken` usado deja de servir; guarda el nuevo.
+
+**Qué validar**
+- [ ] Usar dos veces el mismo `refreshToken` → la segunda vez `401`, y además se cierran **todas** las sesiones (el refresh token nuevo tampoco sirve). Es la protección contra robo de tokens.
+- [ ] Un token inventado → `401`.
+
+### Cerrar sesión
+
+`POST {{baseUrl}}/api/v1/auth/logout`
+
+```json
+{ "refreshToken": "{{refreshToken}}" }
+```
+
+**Respuesta `204`.** El refresh token queda revocado. El access token sigue valiendo hasta que caduque (máximo 1 h).
+
+**Qué validar**
+- [ ] Después del logout, `POST /auth/refresh` con ese token → `401`.
+- [ ] Repetir el logout con el mismo token → `204` (no es un error).
+
+---
+
+## Usuario y perfil
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`.
+
+### Ver mi perfil
+
+`GET {{baseUrl}}/api/v1/users/me`
+
+**Respuesta `200`:**
+
+```json
+{
+  "id": "c12faad9-43ab-4262-b619-5bcede78dd34",
+  "email": "jimmy@ftask.dev",
+  "username": "jimmy",
+  "profilePictureUrl": null,
+  "emailVerified": true,
+  "timezone": "America/El_Salvador",
+  "createdAt": "2026-12-18T21:16:35.337892Z",
+  "updatedAt": "2026-12-18T21:16:36.018875Z"
+}
+```
+
+### Editar perfil
+
+`PATCH {{baseUrl}}/api/v1/users/me`
+
+```json
+{ "username": "Jimmy ERC", "timezone": "America/Mexico_City" }
+```
+
+Los dos campos son opcionales; solo cambia lo que envíes.
+
+**Qué validar**
+- [ ] Enviar solo `username` no cambia `timezone`, y al revés.
+- [ ] `"timezone": "Mars/Base"` → `400`.
+- [ ] `"username": "   "` o de menos de 3 caracteres → `400`.
+
+### Cambiar contraseña
+
+`PUT {{baseUrl}}/api/v1/users/me/password`
+
+```json
+{ "currentPassword": "Secreta123", "newPassword": "NuevaClave456" }
+```
+
+**Respuesta `204`.** Se cierran todas las sesiones abiertas (los refresh tokens dejan de servir).
+
+**Qué validar**
+- [ ] Contraseña actual incorrecta → `400`.
+- [ ] Nueva contraseña de menos de 8 caracteres, o igual a la actual → `400`.
+- [ ] Después del cambio: el login con la contraseña vieja → `401`, con la nueva → `200`, y el refresh token anterior → `401`.
+
+### Subir o reemplazar la foto de perfil
+
+`PUT {{baseUrl}}/api/v1/users/me/profile-picture`
+
+Body → **form-data**: clave `file`, tipo **File**, con una imagen JPEG, PNG o WebP de hasta 2 MB.
+
+**Respuesta `200`:** el perfil con `profilePictureUrl` apuntando a Supabase Storage. Abre esa URL en el navegador para ver la imagen.
+
+**Qué validar**
+- [ ] Un archivo que no es imagen (p. ej. un `.txt`, aunque lo renombres a `.png`) → `400`. El formato se detecta por el contenido.
+- [ ] Una imagen de más de 2 MB → `413`.
+- [ ] Al subir otra foto, la URL cambia y la anterior deja de existir.
+
+> Si responde `503`, revisa que exista el bucket local (`supabase seed buckets`) y que `.env` tenga `SUPABASE_LOCAL_SECRET_KEY`.
+
+### Eliminar la foto de perfil
+
+`DELETE {{baseUrl}}/api/v1/users/me/profile-picture`
+
+**Respuesta `204`.** `profilePictureUrl` vuelve a `null`. Si no había foto, también responde `204`.
+
+---
+
+## Proyectos
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`. Cada usuario solo ve y modifica sus propios proyectos: el proyecto de otro usuario responde `404`, como si no existiera.
+
+Estados: `PENDING` → `IN_PROGRESS` → `COMPLETED`.
+
+### Crear un proyecto
+
+`POST {{baseUrl}}/api/v1/projects`
+
+```json
+{ "name": "FTask API", "description": "Backend de FTask en Spring Boot" }
+```
+
+| Campo | Reglas |
+|---|---|
+| `name` | Obligatorio, hasta 100 caracteres. |
+| `description` | Opcional, hasta 1000 caracteres. |
+
+**Respuesta `201`:**
+
+```json
+{
+  "id": "8f1c2b0e-5d3a-4c71-9a3e-2f6b1d7c9e10",
+  "name": "FTask API",
+  "description": "Backend de FTask en Spring Boot",
+  "status": "PENDING",
+  "createdAt": "2026-12-21T18:00:00Z",
+  "updatedAt": "2026-12-21T18:00:00Z",
+  "completedAt": null
+}
+```
+
+**Qué validar**
+- [ ] Un proyecto nuevo siempre empieza en `PENDING`.
+- [ ] Sin `name`, con `name` en blanco o de más de 100 caracteres → `400`.
+
+### Listar mis proyectos
+
+`GET {{baseUrl}}/api/v1/projects`
+
+`GET {{baseUrl}}/api/v1/projects?status=PENDING`
+
+Filtro opcional `status`: `PENDING`, `IN_PROGRESS` o `COMPLETED`. Ordenados del más recientemente modificado al más antiguo.
+
+**Qué validar**
+- [ ] Solo aparecen tus proyectos (regístrate con otro correo, crea un proyecto y comprueba que no aparece).
+- [ ] `?status=DONE` → `400`.
+- [ ] Los proyectos eliminados no aparecen.
+
+### Ver un proyecto
+
+`GET {{baseUrl}}/api/v1/projects/{{projectId}}`
+
+**Qué validar**
+- [ ] Un `id` que no existe, de otro usuario o de un proyecto eliminado → `404`.
+- [ ] Un `id` que no es UUID (p. ej. `/projects/abc`) → `400`.
+
+### Editar un proyecto
+
+`PATCH {{baseUrl}}/api/v1/projects/{{projectId}}`
+
+```json
+{ "name": "FTask API v1", "description": "API REST con Pomodoro" }
+```
+
+Los dos campos son opcionales; solo cambia lo que envíes. `"description": ""` borra la descripción.
+
+**Qué validar**
+- [ ] Enviar solo `name` conserva la descripción.
+- [ ] `"name": "   "` → `400`.
+
+### Eliminar un proyecto
+
+`DELETE {{baseUrl}}/api/v1/projects/{{projectId}}`
+
+**Respuesta `204`.** Es un borrado lógico y definitivo: el proyecto desaparece de la API y no se puede restaurar. Cuando existan las tareas, también se ocultarán las suyas; sus sesiones Pomodoro se conservarán para las métricas.
+
+**Qué validar**
+- [ ] Después de borrarlo, `GET /projects/{{projectId}}` → `404` y no aparece en la lista.
+- [ ] Borrarlo otra vez → `404`.
