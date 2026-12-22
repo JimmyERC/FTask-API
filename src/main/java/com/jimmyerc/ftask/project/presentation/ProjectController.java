@@ -1,5 +1,6 @@
 package com.jimmyerc.ftask.project.presentation;
 
+import com.jimmyerc.ftask.project.application.ChangeProjectStatusUseCase;
 import com.jimmyerc.ftask.project.application.ManageProjectsUseCase;
 import com.jimmyerc.ftask.project.domain.model.ProjectStatus;
 import com.jimmyerc.ftask.project.presentation.ProjectRequests.CreateProjectRequest;
@@ -27,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ProjectController {
 
 	private final ManageProjectsUseCase projects;
+	private final ChangeProjectStatusUseCase projectStatus;
 
-	ProjectController(ManageProjectsUseCase projects) {
+	ProjectController(ManageProjectsUseCase projects, ChangeProjectStatusUseCase projectStatus) {
 		this.projects = projects;
+		this.projectStatus = projectStatus;
 	}
 
 	@PostMapping
@@ -54,6 +57,16 @@ class ProjectController {
 	ProjectResponse update(@CurrentUserId UUID userId, @PathVariable UUID projectId,
 			@Valid @RequestBody UpdateProjectRequest request) {
 		return ProjectResponse.from(projects.update(userId, projectId, request.name(), request.description()));
+	}
+
+	@PostMapping("/{projectId}/complete")
+	ProjectResponse complete(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
+		return ProjectResponse.from(projectStatus.complete(userId, projectId));
+	}
+
+	@PostMapping("/{projectId}/reopen")
+	ProjectResponse reopen(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
+		return ProjectResponse.from(projectStatus.reopen(userId, projectId));
 	}
 
 	@DeleteMapping("/{projectId}")
