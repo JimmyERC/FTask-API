@@ -11,6 +11,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Proyectos](#proyectos)
 - [Tareas](#tareas)
 - [Configuración Pomodoro](#configuración-pomodoro)
+- [Sesiones Pomodoro](#sesiones-pomodoro)
 
 ---
 
@@ -397,7 +398,7 @@ Sus tareas vuelven a como estaban antes de completar el proyecto: las que comple
 
 **Qué validar**
 - [ ] Sin tareas con Pomodoros, vuelve a `PENDING`.
-- [ ] Con alguna tarea con Pomodoros (cuando se puedan registrar, #17), vuelve a `IN_PROGRESS`.
+- [ ] Con alguna tarea con Pomodoros (regístralos con `POST /tasks/{id}/sessions`), vuelve a `IN_PROGRESS`.
 - [ ] Con 3 tareas: completa una a mano, luego completa el proyecto y reábrelo → la que completaste sigue `COMPLETED` y las otras dos vuelven a `PENDING`.
 - [ ] Reabrir un proyecto que no está completado → `409`.
 
@@ -566,7 +567,7 @@ El cronómetro vive en el frontend: la API guarda la configuración y el fronten
 | `shortBreakMinutes` | Descanso corto | 1–300 min |
 | `longBreakMinutes` | Descanso largo | 1–300 min |
 | `longBreakInterval` | Sesiones de concentración antes del descanso largo | 1–10 |
-| `autoCompleteTasks` | Completar la tarea al alcanzar sus Pomodoros estimados (se aplica al registrar sesiones, #17) | `true`/`false` |
+| `autoCompleteTasks` | Completar la tarea al alcanzar sus Pomodoros estimados (se aplica al registrar sesiones) | `true`/`false` |
 | `autoStartBreaks` | Al terminar la concentración, el descanso empieza solo (lo hace el frontend) | `true`/`false` |
 | `autoStartFocus` | Al terminar el descanso, la concentración empieza sola (lo hace el frontend) | `true`/`false` |
 
@@ -594,3 +595,73 @@ Todos los campos son opcionales; solo cambia lo que envíes.
 - [ ] `300` minutos se acepta; `301` o `0` → `400`.
 - [ ] `longBreakInterval` `10` se acepta; `11` o `0` → `400`.
 - [ ] Cambiar la configuración de un usuario no afecta a la de otro.
+
+---
+
+## Sesiones Pomodoro
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`. El frontend lleva el cronómetro y, cuando termina una sesión de **concentración**, la envía aquí. Los descansos no se registran.
+
+### Registrar una sesión
+
+`POST {{baseUrl}}/api/v1/tasks/{{taskId}}/sessions`
+
+```json
+{
+  "startedAt": "2026-12-21T18:00:00Z",
+  "endedAt": "2026-12-21T18:25:00Z",
+  "status": "COMPLETED"
+}
+```
+
+- `startedAt` y `endedAt`: fechas ISO-8601 (`Z` o con desfase, p. ej. `2026-12-21T12:00:00-06:00`).
+- `status`: `COMPLETED` (llegó al final) o `INTERRUPTED` (se detuvo antes). La sesión interrumpida guarda su duración real para las métricas, pero no suma Pomodoro.
+
+**Respuesta `201`:** la sesión y la tarea tal como queda, para refrescarla en el frontend.
+
+```json
+{
+  "session": {
+    "id": "8764d595-...",
+    "taskId": "e38f72c9-...",
+    "startedAt": "2026-12-21T18:00:00Z",
+    "endedAt": "2026-12-21T18:25:00Z",
+    "status": "COMPLETED",
+    "durationSeconds": 1500
+  },
+  "task": {
+    "id": "e38f72c9-...",
+    "status": "IN_PROGRESS",
+    "estimatedPomodoros": 2,
+    "completedPomodoros": 1
+  }
+}
+```
+
+Efectos:
+- La primera sesión de una tarea `PENDING` (completada o interrumpida) la pasa a `IN_PROGRESS`, y su proyecto también pasa a `IN_PROGRESS` si estaba `PENDING`.
+- Cada sesión `COMPLETED` suma 1 a `completedPomodoros`, aunque se pase de la estimación.
+- Con `autoCompleteTasks` activado, al alcanzar `estimatedPomodoros` la tarea pasa a `COMPLETED`.
+- Las tareas ya completadas también aceptan sesiones: siguen `COMPLETED` y suman Pomodoros.
+
+**Errores**
+- `400`: falta algún campo, `status` no válido, `endedAt` no es posterior a `startedAt`, `endedAt` en el futuro (se toleran 2 min de diferencia de reloj) o la sesión dura más de 24 h.
+- `404`: la tarea no existe, está eliminada o es de otro usuario.
+
+**Qué validar**
+- [ ] Primera sesión → tarea y proyecto en `IN_PROGRESS`.
+- [ ] Una sesión `INTERRUPTED` no suma Pomodoro.
+- [ ] Con `autoCompleteTasks: true` y estimación 2, la segunda sesión completada deja la tarea en `COMPLETED`.
+- [ ] Con `autoCompleteTasks: false`, la tarea sigue `IN_PROGRESS` aunque supere la estimación.
+- [ ] Registrar en una tarea completada → `201`, sigue `COMPLETED` y suma 1.
+- [ ] `endedAt` dentro de una hora → `400`.
+
+### Ver las sesiones de una tarea
+
+`GET {{baseUrl}}/api/v1/tasks/{{taskId}}/sessions`
+
+**Respuesta `200`:** lista de sesiones (mismo formato que `session` arriba), de la más reciente a la más antigua.
+
+**Qué validar**
+- [ ] Aparecen las completadas y las interrumpidas.
+- [ ] La tarea de otro usuario → `404`.
