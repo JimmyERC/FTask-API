@@ -209,7 +209,7 @@ Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md).
 - [x] Autenticación (registro, verificación de correo, login con contraseña/OTP, refresh tokens)
 - [x] Perfil de usuario
 - [x] CRUD de proyectos
-- [ ] CRUD de tareas
+- [x] CRUD de tareas
 - [ ] Sesiones y configuración Pomodoro
 - [ ] Métricas y estimación de finalización
 - [ ] Documentación de la API (OpenAPI / Swagger)

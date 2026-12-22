@@ -9,6 +9,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Autenticación](#autenticación)
 - [Usuario y perfil](#usuario-y-perfil)
 - [Proyectos](#proyectos)
+- [Tareas](#tareas)
 
 ---
 
@@ -26,6 +27,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 | `accessToken` | `accessToken` de la respuesta de login (dura 1 h) |
 | `refreshToken` | `refreshToken` de la respuesta de login (dura 30 días; cambia en cada refresh) |
 | `projectId` | `id` de un proyecto creado |
+| `taskId` | `id` de una tarea creada |
 
 Los endpoints protegidos necesitan el header:
 
@@ -376,7 +378,7 @@ Los dos campos son opcionales; solo cambia lo que envíes. `"description": ""` b
 
 Sin body. **Respuesta `200`:** el proyecto con `status: "COMPLETED"` y `completedAt` con la fecha.
 
-Se marca a mano, aunque tenga tareas sin terminar. Cuando existan las tareas (#14/#15), completar el proyecto también completará todas sus tareas, conservando sus Pomodoros.
+Se marca a mano, aunque tenga tareas sin terminar. Completar el proyecto también completará todas sus tareas, conservando sus Pomodoros (llega con #15; de momento las tareas no cambian).
 
 **Qué validar**
 - [ ] El proyecto aparece con `?status=COMPLETED`.
@@ -389,18 +391,116 @@ Se marca a mano, aunque tenga tareas sin terminar. Cuando existan las tareas (#1
 
 Sin body. **Respuesta `200`:** el proyecto vuelve a `IN_PROGRESS` si alguna de sus tareas tiene Pomodoros registrados, o a `PENDING` si no. `completedAt` vuelve a `null`.
 
-Cuando existan las tareas (#14/#15), sus tareas volverán a como estaban antes de completar el proyecto: las que completó el proyecto recuperarán su estado previo y las que ya estaban completadas seguirán así.
+Sus tareas volverán a como estaban antes de completar el proyecto: las que completó el proyecto recuperarán su estado previo y las que ya estaban completadas seguirán así (llega con #15).
 
 **Qué validar**
-- [ ] Sin tareas, vuelve a `PENDING`.
+- [ ] Sin tareas con Pomodoros, vuelve a `PENDING`.
+- [ ] Con alguna tarea con Pomodoros (cuando se puedan registrar, #17), vuelve a `IN_PROGRESS`.
 - [ ] Reabrir un proyecto que no está completado → `409`.
 
 ### Eliminar un proyecto
 
 `DELETE {{baseUrl}}/api/v1/projects/{{projectId}}`
 
-**Respuesta `204`.** Es un borrado lógico y definitivo: el proyecto desaparece de la API y no se puede restaurar. Cuando existan las tareas, también se ocultarán las suyas; sus sesiones Pomodoro se conservarán para las métricas.
+**Respuesta `204`.** Es un borrado lógico y definitivo: el proyecto desaparece de la API y no se puede restaurar. También se ocultan todas sus tareas; sus sesiones Pomodoro se conservan para las métricas.
 
 **Qué validar**
 - [ ] Después de borrarlo, `GET /projects/{{projectId}}` → `404` y no aparece en la lista.
+- [ ] Sus tareas también dan `404` y desaparecen de `GET /tasks`.
 - [ ] Borrarlo otra vez → `404`.
+
+---
+
+## Tareas
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`. Una tarea siempre pertenece a un proyecto tuyo; la tarea o el proyecto de otro usuario responden `404`.
+
+Estados: `PENDING` → `IN_PROGRESS` → `COMPLETED`. `completedPomodoros` no se edita a mano: lo sumarán las sesiones Pomodoro (#17) y puede superar a `estimatedPomodoros`.
+
+### Crear una tarea
+
+`POST {{baseUrl}}/api/v1/projects/{{projectId}}/tasks`
+
+```json
+{
+  "name": "Diseñar la base de datos",
+  "description": "Tablas, relaciones e índices",
+  "estimatedPomodoros": 4
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `name` | Obligatorio, hasta 200 caracteres. |
+| `description` | Opcional, hasta 2000 caracteres. |
+| `estimatedPomodoros` | Opcional, 1–100. Por defecto `1`. |
+
+**Respuesta `201`:**
+
+```json
+{
+  "id": "a579a328-6b14-4f05-9139-68a9e43d47c9",
+  "projectId": "604cc686-044c-44f7-9d73-2e4e3a01f6c1",
+  "name": "Diseñar la base de datos",
+  "description": "Tablas, relaciones e índices",
+  "estimatedPomodoros": 4,
+  "completedPomodoros": 0,
+  "status": "PENDING",
+  "createdAt": "2026-12-22T01:04:09.357Z",
+  "updatedAt": "2026-12-22T01:04:09.357Z",
+  "completedAt": null
+}
+```
+
+**Qué validar**
+- [ ] Una tarea nueva empieza en `PENDING` con `completedPomodoros: 0`.
+- [ ] Sin `estimatedPomodoros` → se guarda `1`. Con `0` o `101` → `400`.
+- [ ] Crear una tarea en un proyecto `COMPLETED` lo reabre (vuelve a `PENDING`, o a `IN_PROGRESS` si alguna tarea tiene Pomodoros).
+- [ ] En un proyecto de otro usuario o eliminado → `404`.
+
+### Listar las tareas de un proyecto
+
+`GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks`
+
+`GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks?status=PENDING`
+
+En orden de creación. Filtro opcional `status`.
+
+### Listar todas mis tareas
+
+`GET {{baseUrl}}/api/v1/tasks`
+
+`GET {{baseUrl}}/api/v1/tasks?status=IN_PROGRESS`
+
+Tareas de todos tus proyectos, en orden de creación. Útil para ver qué tienes pendiente sin entrar proyecto por proyecto.
+
+**Qué validar**
+- [ ] No aparecen tareas de otros usuarios ni de proyectos eliminados.
+- [ ] `?status=DONE` → `400`.
+
+### Ver una tarea
+
+`GET {{baseUrl}}/api/v1/tasks/{{taskId}}`
+
+### Editar una tarea
+
+`PATCH {{baseUrl}}/api/v1/tasks/{{taskId}}`
+
+```json
+{ "name": "Diseñar el esquema", "description": "", "estimatedPomodoros": 6 }
+```
+
+Los tres campos son opcionales; solo cambia lo que envíes. `"description": ""` borra la descripción.
+
+**Qué validar**
+- [ ] Enviar solo `estimatedPomodoros` conserva nombre y descripción.
+- [ ] `"estimatedPomodoros": 0` o `"name": "  "` → `400`.
+
+### Eliminar una tarea
+
+`DELETE {{baseUrl}}/api/v1/tasks/{{taskId}}`
+
+**Respuesta `204`.** Borrado lógico y definitivo (sin restauración). Sus sesiones Pomodoro se conservarán para las métricas.
+
+**Qué validar**
+- [ ] Después, `GET /tasks/{{taskId}}` → `404` y no aparece en las listas.
