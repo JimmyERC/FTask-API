@@ -23,7 +23,7 @@ class TaskRepositoryAdapter implements TaskRepository {
 		return toDomain(jpa.save(new TaskJpaEntity(task.getId(), task.getProjectId(), task.getUserId(),
 				task.getName(), task.getDescription(), task.getEstimatedPomodoros(), task.getCompletedPomodoros(),
 				task.getStatus(), task.getCreatedAt(), task.getUpdatedAt(), task.getCompletedAt(),
-				task.getDeletedAt())));
+				task.getStatusBeforeProjectCompletion(), task.getDeletedAt())));
 	}
 
 	@Override
@@ -55,7 +55,7 @@ class TaskRepositoryAdapter implements TaskRepository {
 		return Task.restore(entity.getId(), entity.getProjectId(), entity.getUserId(), entity.getName(),
 				entity.getDescription(), entity.getEstimatedPomodoros(), entity.getCompletedPomodoros(),
 				entity.getStatus(), entity.getCreatedAt(), entity.getUpdatedAt(), entity.getCompletedAt(),
-				entity.getDeletedAt());
+				entity.getStatusBeforeProjectCompletion(), entity.getDeletedAt());
 	}
 
 }
