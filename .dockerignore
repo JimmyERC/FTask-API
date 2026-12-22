@@ -1,0 +1,6 @@
+# Only the wrapper, the pom and src go into the build.
+*
+!mvnw
+!.mvn/
+!pom.xml
+!src/main/
