@@ -124,6 +124,29 @@ public class Task {
 		updatedAt = now;
 	}
 
+	/**
+	 * A focus session was recorded on this task. The first one moves a {@code PENDING} task to
+	 * {@code IN_PROGRESS}; only completed sessions add a Pomodoro, even past the estimate and even
+	 * when the task is already completed. With {@code autoComplete}, reaching the estimate completes it.
+	 *
+	 * @return true if the task has just started (it was {@code PENDING})
+	 */
+	public boolean registerSession(boolean completedSession, boolean autoComplete, Instant now) {
+		boolean started = status == TaskStatus.PENDING;
+		if (started) {
+			status = TaskStatus.IN_PROGRESS;
+		}
+		if (completedSession) {
+			completedPomodoros++;
+		}
+		if (autoComplete && status != TaskStatus.COMPLETED && completedPomodoros >= estimatedPomodoros) {
+			markCompleted(now);
+			statusBeforeProjectCompletion = null;
+		}
+		updatedAt = now;
+		return started;
+	}
+
 	private void markCompleted(Instant now) {
 		status = TaskStatus.COMPLETED;
 		completedAt = now;
