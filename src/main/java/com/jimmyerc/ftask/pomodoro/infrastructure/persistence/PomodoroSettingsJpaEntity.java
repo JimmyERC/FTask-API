@@ -37,6 +37,12 @@ class PomodoroSettingsJpaEntity {
 	@Column(name = "auto_complete_tasks", nullable = false)
 	private boolean autoCompleteTasks;
 
+	@Column(name = "auto_start_breaks", nullable = false)
+	private boolean autoStartBreaks;
+
+	@Column(name = "auto_start_focus", nullable = false)
+	private boolean autoStartFocus;
+
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 

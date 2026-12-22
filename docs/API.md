@@ -10,6 +10,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Usuario y perfil](#usuario-y-perfil)
 - [Proyectos](#proyectos)
 - [Tareas](#tareas)
+- [Configuración Pomodoro](#configuración-pomodoro)
 
 ---
 
@@ -531,3 +532,65 @@ Efectos sobre el proyecto:
 
 **Qué validar**
 - [ ] Después, `GET /tasks/{{taskId}}` → `404` y no aparece en las listas.
+
+---
+
+## Configuración Pomodoro
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`. Cada usuario tiene su propia configuración, creada al registrarse.
+
+El cronómetro vive en el frontend: la API guarda la configuración y el frontend la aplica.
+
+### Ver mi configuración
+
+`GET {{baseUrl}}/api/v1/pomodoro/settings`
+
+**Respuesta `200`** (valores por defecto):
+
+```json
+{
+  "focusMinutes": 25,
+  "shortBreakMinutes": 5,
+  "longBreakMinutes": 15,
+  "longBreakInterval": 4,
+  "autoCompleteTasks": false,
+  "autoStartBreaks": false,
+  "autoStartFocus": false,
+  "updatedAt": "2026-12-22T01:16:31.788Z"
+}
+```
+
+| Campo | Significado | Rango |
+|---|---|---|
+| `focusMinutes` | Duración de cada sesión de concentración | 1–300 min (hasta 5 h) |
+| `shortBreakMinutes` | Descanso corto | 1–300 min |
+| `longBreakMinutes` | Descanso largo | 1–300 min |
+| `longBreakInterval` | Sesiones de concentración antes del descanso largo | 1–10 |
+| `autoCompleteTasks` | Completar la tarea al alcanzar sus Pomodoros estimados (se aplica al registrar sesiones, #17) | `true`/`false` |
+| `autoStartBreaks` | Al terminar la concentración, el descanso empieza solo (lo hace el frontend) | `true`/`false` |
+| `autoStartFocus` | Al terminar el descanso, la concentración empieza sola (lo hace el frontend) | `true`/`false` |
+
+### Cambiar mi configuración
+
+`PATCH {{baseUrl}}/api/v1/pomodoro/settings`
+
+```json
+{
+  "focusMinutes": 50,
+  "shortBreakMinutes": 10,
+  "longBreakMinutes": 30,
+  "longBreakInterval": 3,
+  "autoCompleteTasks": true,
+  "autoStartBreaks": true,
+  "autoStartFocus": false
+}
+```
+
+Todos los campos son opcionales; solo cambia lo que envíes.
+
+**Qué validar**
+- [ ] Un usuario nuevo tiene 25 / 5 / 15 / 4 y los tres interruptores en `false`.
+- [ ] Enviar solo `{"focusMinutes": 50}` no cambia el resto.
+- [ ] `300` minutos se acepta; `301` o `0` → `400`.
+- [ ] `longBreakInterval` `10` se acepta; `11` o `0` → `400`.
+- [ ] Cambiar la configuración de un usuario no afecta a la de otro.
