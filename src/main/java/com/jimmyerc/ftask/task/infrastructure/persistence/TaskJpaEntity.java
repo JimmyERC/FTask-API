@@ -54,6 +54,10 @@ class TaskJpaEntity {
 	@Column(name = "completed_at")
 	private Instant completedAt;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "status_before_project_completion")
+	private TaskStatus statusBeforeProjectCompletion;
+
 	@Column(name = "deleted_at")
 	private Instant deletedAt;
 

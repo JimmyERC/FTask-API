@@ -1,8 +1,7 @@
 package com.jimmyerc.ftask.task.application;
 
+import com.jimmyerc.ftask.project.application.ChangeProjectStatusUseCase;
 import com.jimmyerc.ftask.project.domain.exception.ProjectNotFoundException;
-import com.jimmyerc.ftask.project.domain.model.Project;
-import com.jimmyerc.ftask.project.domain.model.ProjectStatus;
 import com.jimmyerc.ftask.project.domain.port.ProjectRepository;
 import com.jimmyerc.ftask.task.domain.exception.TaskNotFoundException;
 import com.jimmyerc.ftask.task.domain.model.Task;
@@ -21,29 +20,28 @@ public class ManageTasksUseCase {
 
 	private final TaskRepository tasks;
 	private final ProjectRepository projects;
+	private final ChangeProjectStatusUseCase projectStatus;
 	private final Clock clock;
 
-	public ManageTasksUseCase(TaskRepository tasks, ProjectRepository projects, Clock clock) {
+	public ManageTasksUseCase(TaskRepository tasks, ProjectRepository projects,
+			ChangeProjectStatusUseCase projectStatus, Clock clock) {
 		this.tasks = tasks;
 		this.projects = projects;
+		this.projectStatus = projectStatus;
 		this.clock = clock;
 	}
 
-	/** Adding a task to a completed project reopens the project. */
+	/** Adding a task to a completed project reopens the project (and restores its tasks). */
 	@Transactional
 	public Task create(UUID userId, UUID projectId, String name, String description, int estimatedPomodoros) {
-		Project project = findProject(userId, projectId);
-		Instant now = clock.instant();
-		if (project.getStatus() == ProjectStatus.COMPLETED) {
-			project.reopen(tasks.anyWithPomodoros(projectId), now);
-			projects.save(project);
-		}
-		return tasks.save(Task.create(projectId, userId, name, description, estimatedPomodoros, now));
+		requireProject(userId, projectId);
+		projectStatus.reopenIfCompleted(userId, projectId);
+		return tasks.save(Task.create(projectId, userId, name, description, estimatedPomodoros, clock.instant()));
 	}
 
 	@Transactional(readOnly = true)
 	public List<Task> listByProject(UUID userId, UUID projectId, TaskStatus status) {
-		findProject(userId, projectId);
+		requireProject(userId, projectId);
 		return tasks.findAllByProjectId(projectId, status);
 	}
 
@@ -85,8 +83,10 @@ public class ManageTasksUseCase {
 		return tasks.findByIdAndUserId(taskId, userId).orElseThrow(TaskNotFoundException::new);
 	}
 
-	private Project findProject(UUID userId, UUID projectId) {
-		return projects.findByIdAndUserId(projectId, userId).orElseThrow(ProjectNotFoundException::new);
+	private void requireProject(UUID userId, UUID projectId) {
+		if (projects.findByIdAndUserId(projectId, userId).isEmpty()) {
+			throw new ProjectNotFoundException();
+		}
 	}
 
 }

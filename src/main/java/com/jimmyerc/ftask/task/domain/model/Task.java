@@ -1,5 +1,6 @@
 package com.jimmyerc.ftask.task.domain.model;
 
+import com.jimmyerc.ftask.shared.domain.exception.ConflictException;
 import com.jimmyerc.ftask.shared.domain.exception.InvalidRequestException;
 import java.time.Instant;
 import java.util.Objects;
@@ -20,11 +21,13 @@ public class Task {
 	private final Instant createdAt;
 	private Instant updatedAt;
 	private Instant completedAt;
+	/** Set only while the task is completed because its project was: lets the project reopen it as it was. */
+	private TaskStatus statusBeforeProjectCompletion;
 	private Instant deletedAt;
 
 	private Task(UUID id, UUID projectId, UUID userId, String name, String description, int estimatedPomodoros,
 			int completedPomodoros, TaskStatus status, Instant createdAt, Instant updatedAt, Instant completedAt,
-			Instant deletedAt) {
+			TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
 		this.id = Objects.requireNonNull(id);
 		this.projectId = Objects.requireNonNull(projectId);
 		this.userId = Objects.requireNonNull(userId);
@@ -36,6 +39,7 @@ public class Task {
 		this.createdAt = Objects.requireNonNull(createdAt);
 		this.updatedAt = Objects.requireNonNull(updatedAt);
 		this.completedAt = completedAt;
+		this.statusBeforeProjectCompletion = statusBeforeProjectCompletion;
 		this.deletedAt = deletedAt;
 	}
 
@@ -44,14 +48,14 @@ public class Task {
 			Instant now) {
 		requirePositive(estimatedPomodoros);
 		return new Task(UUID.randomUUID(), projectId, userId, name.trim(), blankToNull(description),
-				estimatedPomodoros, 0, TaskStatus.PENDING, now, now, null, null);
+				estimatedPomodoros, 0, TaskStatus.PENDING, now, now, null, null, null);
 	}
 
 	public static Task restore(UUID id, UUID projectId, UUID userId, String name, String description,
 			int estimatedPomodoros, int completedPomodoros, TaskStatus status, Instant createdAt, Instant updatedAt,
-			Instant completedAt, Instant deletedAt) {
+			Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
 		return new Task(id, projectId, userId, name, description, estimatedPomodoros, completedPomodoros, status,
-				createdAt, updatedAt, completedAt, deletedAt);
+				createdAt, updatedAt, completedAt, statusBeforeProjectCompletion, deletedAt);
 	}
 
 	public void rename(String name, Instant now) {
@@ -68,6 +72,61 @@ public class Task {
 	public void estimate(int estimatedPomodoros, Instant now) {
 		requirePositive(estimatedPomodoros);
 		this.estimatedPomodoros = estimatedPomodoros;
+		updatedAt = now;
+	}
+
+	public boolean hasPomodoros() {
+		return completedPomodoros > 0;
+	}
+
+	/** By hand, at any time, even before reaching the estimate. */
+	public void complete(Instant now) {
+		if (status == TaskStatus.COMPLETED) {
+			throw new ConflictException("The task is already completed");
+		}
+		markCompleted(now);
+		statusBeforeProjectCompletion = null;
+	}
+
+	/** Back to {@code IN_PROGRESS} if it has Pomodoros, otherwise to {@code PENDING}. */
+	public void reopen(Instant now) {
+		if (status != TaskStatus.COMPLETED) {
+			throw new ConflictException("Only a completed task can be reopened");
+		}
+		status = hasPomodoros() ? TaskStatus.IN_PROGRESS : TaskStatus.PENDING;
+		completedAt = null;
+		statusBeforeProjectCompletion = null;
+		updatedAt = now;
+	}
+
+	/** Its project was completed. Tasks already completed stay as they are. */
+	public void completeWithProject(Instant now) {
+		if (status == TaskStatus.COMPLETED) {
+			return;
+		}
+		statusBeforeProjectCompletion = status;
+		markCompleted(now);
+	}
+
+	/**
+	 * Its project was reopened: only a task completed by the project goes back to its previous
+	 * status, or to {@code IN_PROGRESS} if it got Pomodoros in the meantime.
+	 */
+	public void restoreAfterProjectReopen(Instant now) {
+		if (status != TaskStatus.COMPLETED || statusBeforeProjectCompletion == null) {
+			return;
+		}
+		status = statusBeforeProjectCompletion == TaskStatus.PENDING && hasPomodoros()
+				? TaskStatus.IN_PROGRESS
+				: statusBeforeProjectCompletion;
+		completedAt = null;
+		statusBeforeProjectCompletion = null;
+		updatedAt = now;
+	}
+
+	private void markCompleted(Instant now) {
+		status = TaskStatus.COMPLETED;
+		completedAt = now;
 		updatedAt = now;
 	}
 

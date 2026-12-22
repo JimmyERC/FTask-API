@@ -76,6 +76,14 @@ public class Project {
 		updatedAt = now;
 	}
 
+	/** A task of the project started: {@code PENDING} becomes {@code IN_PROGRESS}; other statuses stay. */
+	public void startProgress(Instant now) {
+		if (status == ProjectStatus.PENDING) {
+			status = ProjectStatus.IN_PROGRESS;
+			updatedAt = now;
+		}
+	}
+
 	/** Soft delete: the project and its tasks disappear, its Pomodoro sessions stay for the metrics. */
 	public void delete(Instant now) {
 		deletedAt = now;

@@ -1,6 +1,7 @@
 package com.jimmyerc.ftask.task.presentation;
 
 import com.jimmyerc.ftask.shared.presentation.CurrentUserId;
+import com.jimmyerc.ftask.task.application.ChangeTaskStatusUseCase;
 import com.jimmyerc.ftask.task.application.ManageTasksUseCase;
 import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import com.jimmyerc.ftask.task.presentation.TaskRequests.CreateTaskRequest;
@@ -27,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 class TaskController {
 
 	private final ManageTasksUseCase tasks;
+	private final ChangeTaskStatusUseCase taskStatus;
 
-	TaskController(ManageTasksUseCase tasks) {
+	TaskController(ManageTasksUseCase tasks, ChangeTaskStatusUseCase taskStatus) {
 		this.tasks = tasks;
+		this.taskStatus = taskStatus;
 	}
 
 	@PostMapping("/projects/{projectId}/tasks")
@@ -61,6 +64,16 @@ class TaskController {
 			@Valid @RequestBody UpdateTaskRequest request) {
 		return TaskResponse.from(tasks.update(userId, taskId, request.name(), request.description(),
 				request.estimatedPomodoros()));
+	}
+
+	@PostMapping("/tasks/{taskId}/complete")
+	TaskResponse complete(@CurrentUserId UUID userId, @PathVariable UUID taskId) {
+		return TaskResponse.from(taskStatus.complete(userId, taskId));
+	}
+
+	@PostMapping("/tasks/{taskId}/reopen")
+	TaskResponse reopen(@CurrentUserId UUID userId, @PathVariable UUID taskId) {
+		return TaskResponse.from(taskStatus.reopen(userId, taskId));
 	}
 
 	@DeleteMapping("/tasks/{taskId}")
