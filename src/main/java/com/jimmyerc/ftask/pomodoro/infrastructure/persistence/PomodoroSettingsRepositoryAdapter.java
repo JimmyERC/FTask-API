@@ -24,13 +24,14 @@ class PomodoroSettingsRepositoryAdapter implements PomodoroSettingsRepository {
 	public PomodoroSettings save(PomodoroSettings settings) {
 		return toDomain(jpa.save(new PomodoroSettingsJpaEntity(settings.getUserId(), settings.getFocusMinutes(),
 				settings.getShortBreakMinutes(), settings.getLongBreakMinutes(), settings.getLongBreakInterval(),
-				settings.isAutoCompleteTasks(), settings.getUpdatedAt())));
+				settings.isAutoCompleteTasks(), settings.isAutoStartBreaks(), settings.isAutoStartFocus(),
+				settings.getUpdatedAt())));
 	}
 
 	private static PomodoroSettings toDomain(PomodoroSettingsJpaEntity entity) {
 		return PomodoroSettings.restore(entity.getUserId(), entity.getFocusMinutes(), entity.getShortBreakMinutes(),
 				entity.getLongBreakMinutes(), entity.getLongBreakInterval(), entity.isAutoCompleteTasks(),
-				entity.getUpdatedAt());
+				entity.isAutoStartBreaks(), entity.isAutoStartFocus(), entity.getUpdatedAt());
 	}
 
 }
