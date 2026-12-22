@@ -73,12 +73,13 @@ finishAt     = now + totalMinutes
 
 | Entidad | Atributos principales |
 |---|---|
-| **User** | email, username, password, profilePicture, emailVerified, createdAt, updatedAt |
+| **User** | email, username, password, profilePicture, emailVerified, timezone, createdAt, updatedAt |
 | **Project** | name, description, status, user, createdAt, updatedAt, deletedAt |
 | **Task** | name, description, estimatedPomodoros, completedPomodoros, status, project, createdAt, updatedAt, deletedAt |
 | **PomodoroSession** | task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`) |
 | **PomodoroSettings** | focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, user |
-| **OtpCode** | user, code, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, used |
+| **OtpCode** | user, code (hash), purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, attempts, used |
+| **RefreshToken** | user, token (hash), expiresAt, revokedAt |
 
 > Los proyectos y tareas eliminados se ocultan de forma permanente (no hay papelera ni restauración).
 
@@ -147,7 +148,15 @@ No hace falta instalar Maven: el proyecto incluye el Maven Wrapper (`./mvnw`).
    supabase start
    ```
 
-   La base de datos queda en `127.0.0.1:54322` y Supabase Studio en <http://127.0.0.1:54323>.
+   La base de datos queda en `127.0.0.1:54322`, Supabase Studio en <http://127.0.0.1:54323> y la bandeja de correo de pruebas (Mailpit) en <http://127.0.0.1:54324>: ahí llegan los códigos OTP en local.
+
+   La primera vez, crea también el bucket de fotos de perfil definido en `supabase/config.jsonc`:
+
+   ```bash
+   supabase seed buckets
+   ```
+
+   Para subir fotos de perfil en local, copia el `SECRET_KEY` que muestra `supabase status` en un archivo `.env` como `SUPABASE_LOCAL_SECRET_KEY` (ver `.env.example`). Es la clave del stack local, pero GitHub la detecta como secreto, por eso no va en el repositorio.
 
 4. Arrancar la API:
 
@@ -175,8 +184,10 @@ Los tests necesitan **Docker en marcha**, pero **no** Supabase: [Testcontainers]
 
 | Perfil | Base de datos | Cómo se activa |
 |---|---|---|
-| `dev` | Supabase local (Supabase CLI) | Por defecto, sin configuración |
-| `prod` | Supabase en la nube | `SPRING_PROFILES_ACTIVE=prod`, con las credenciales en variables de entorno o en un archivo `.env` (ver `.env.example`) |
+| `dev` | Supabase local (Supabase CLI); correos en Mailpit | Por defecto, sin configuración |
+| `prod` | Supabase en la nube; correos por Gmail SMTP | `SPRING_PROFILES_ACTIVE=prod`, con las credenciales en variables de entorno o en un archivo `.env` (ver `.env.example`) |
+
+En el proyecto de Supabase en la nube hay que crear a mano un bucket **público** llamado `avatars` (Storage > New bucket).
 
 Para ejecutar en local contra la base de datos de Supabase en la nube:
 
@@ -189,8 +200,8 @@ cp .env.example .env   # rellenar con las credenciales reales
 
 ## Roadmap
 
-- [ ] Autenticación (registro, verificación de correo, login con contraseña/OTP)
-- [ ] Perfil de usuario
+- [x] Autenticación (registro, verificación de correo, login con contraseña/OTP, refresh tokens)
+- [x] Perfil de usuario
 - [ ] CRUD de proyectos
 - [ ] CRUD de tareas
 - [ ] Sesiones y configuración Pomodoro
