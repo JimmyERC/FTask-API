@@ -36,3 +36,15 @@ ftask:
     supabase:
       url: ${SUPABASE_URL}
       secret-key: ${SUPABASE_SECRET_KEY}
+
+# Render terminates HTTPS in its proxy: trust X-Forwarded-* so generated URLs
+# (such as the Swagger "servers" entry) use https and the public host.
+server:
+  forward-headers-strategy: framework
+
+# Swagger UI is off in production unless SWAGGER_ENABLED=true.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}

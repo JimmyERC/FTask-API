@@ -63,3 +63,15 @@ ftask:
   storage:
     supabase:
       bucket: avatars
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    # Sorted, collapsed, and the token survives a page reload.
+    operations-sorter: method
+    tags-sorter: alpha
+    doc-expansion: none
+    persist-authorization: true
+  default-produces-media-type: application/json
