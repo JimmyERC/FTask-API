@@ -6,6 +6,8 @@ import com.jimmyerc.ftask.task.application.ManageTasksUseCase;
 import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import com.jimmyerc.ftask.task.presentation.TaskRequests.CreateTaskRequest;
 import com.jimmyerc.ftask.task.presentation.TaskRequests.UpdateTaskRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Tasks", description = "Tasks belong to a project.")
 @RestController
 @RequestMapping("/api/v1")
 class TaskController {
@@ -35,6 +38,7 @@ class TaskController {
 		this.taskStatus = taskStatus;
 	}
 
+	@Operation(summary = "Create a task (reopens a completed project)")
 	@PostMapping("/projects/{projectId}/tasks")
 	ResponseEntity<TaskResponse> create(@CurrentUserId UUID userId, @PathVariable UUID projectId,
 			@Valid @RequestBody CreateTaskRequest request) {
@@ -43,22 +47,26 @@ class TaskController {
 		return ResponseEntity.created(URI.create("/api/v1/tasks/" + task.id())).body(task);
 	}
 
+	@Operation(summary = "List the tasks of a project")
 	@GetMapping("/projects/{projectId}/tasks")
 	List<TaskResponse> listByProject(@CurrentUserId UUID userId, @PathVariable UUID projectId,
 			@RequestParam(required = false) TaskStatus status) {
 		return tasks.listByProject(userId, projectId, status).stream().map(TaskResponse::from).toList();
 	}
 
+	@Operation(summary = "List all my tasks, optionally by status")
 	@GetMapping("/tasks")
 	List<TaskResponse> listAll(@CurrentUserId UUID userId, @RequestParam(required = false) TaskStatus status) {
 		return tasks.listAll(userId, status).stream().map(TaskResponse::from).toList();
 	}
 
+	@Operation(summary = "Get a task")
 	@GetMapping("/tasks/{taskId}")
 	TaskResponse get(@CurrentUserId UUID userId, @PathVariable UUID taskId) {
 		return TaskResponse.from(tasks.get(userId, taskId));
 	}
 
+	@Operation(summary = "Update a task")
 	@PatchMapping("/tasks/{taskId}")
 	TaskResponse update(@CurrentUserId UUID userId, @PathVariable UUID taskId,
 			@Valid @RequestBody UpdateTaskRequest request) {
@@ -66,16 +74,19 @@ class TaskController {
 				request.estimatedPomodoros()));
 	}
 
+	@Operation(summary = "Complete a task")
 	@PostMapping("/tasks/{taskId}/complete")
 	TaskResponse complete(@CurrentUserId UUID userId, @PathVariable UUID taskId) {
 		return TaskResponse.from(taskStatus.complete(userId, taskId));
 	}
 
+	@Operation(summary = "Reopen a task")
 	@PostMapping("/tasks/{taskId}/reopen")
 	TaskResponse reopen(@CurrentUserId UUID userId, @PathVariable UUID taskId) {
 		return TaskResponse.from(taskStatus.reopen(userId, taskId));
 	}
 
+	@Operation(summary = "Delete a task")
 	@DeleteMapping("/tasks/{taskId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@CurrentUserId UUID userId, @PathVariable UUID taskId) {

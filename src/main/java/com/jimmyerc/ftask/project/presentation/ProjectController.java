@@ -6,6 +6,8 @@ import com.jimmyerc.ftask.project.domain.model.ProjectStatus;
 import com.jimmyerc.ftask.project.presentation.ProjectRequests.CreateProjectRequest;
 import com.jimmyerc.ftask.project.presentation.ProjectRequests.UpdateProjectRequest;
 import com.jimmyerc.ftask.shared.presentation.CurrentUserId;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Projects", description = "Projects start PENDING and move to IN_PROGRESS with their first task in progress.")
 @RestController
 @RequestMapping("/api/v1/projects")
 class ProjectController {
@@ -35,6 +38,7 @@ class ProjectController {
 		this.projectStatus = projectStatus;
 	}
 
+	@Operation(summary = "Create a project")
 	@PostMapping
 	ResponseEntity<ProjectResponse> create(@CurrentUserId UUID userId,
 			@Valid @RequestBody CreateProjectRequest request) {
@@ -42,33 +46,39 @@ class ProjectController {
 		return ResponseEntity.created(URI.create("/api/v1/projects/" + project.id())).body(project);
 	}
 
+	@Operation(summary = "List my projects, optionally by status")
 	@GetMapping
 	List<ProjectResponse> list(@CurrentUserId UUID userId,
 			@RequestParam(required = false) ProjectStatus status) {
 		return projects.list(userId, status).stream().map(ProjectResponse::from).toList();
 	}
 
+	@Operation(summary = "Get a project")
 	@GetMapping("/{projectId}")
 	ProjectResponse get(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
 		return ProjectResponse.from(projects.get(userId, projectId));
 	}
 
+	@Operation(summary = "Update a project name or description")
 	@PatchMapping("/{projectId}")
 	ProjectResponse update(@CurrentUserId UUID userId, @PathVariable UUID projectId,
 			@Valid @RequestBody UpdateProjectRequest request) {
 		return ProjectResponse.from(projects.update(userId, projectId, request.name(), request.description()));
 	}
 
+	@Operation(summary = "Complete a project and all its tasks")
 	@PostMapping("/{projectId}/complete")
 	ProjectResponse complete(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
 		return ProjectResponse.from(projectStatus.complete(userId, projectId));
 	}
 
+	@Operation(summary = "Reopen a project and restore its tasks")
 	@PostMapping("/{projectId}/reopen")
 	ProjectResponse reopen(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
 		return ProjectResponse.from(projectStatus.reopen(userId, projectId));
 	}
 
+	@Operation(summary = "Delete a project and hide its tasks")
 	@DeleteMapping("/{projectId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
