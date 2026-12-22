@@ -210,8 +210,8 @@ Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md).
 - [x] Perfil de usuario
 - [x] CRUD de proyectos
 - [x] CRUD de tareas
-- [ ] Sesiones y configuración Pomodoro
-- [ ] Métricas y estimación de finalización
+- [x] Sesiones y configuración Pomodoro
+- [x] Métricas y estimación de finalización
 - [ ] Documentación de la API (OpenAPI / Swagger)
 - [ ] Frontend en Angular (repositorio aparte)
 
