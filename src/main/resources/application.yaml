@@ -75,3 +75,23 @@ springdoc:
     doc-expansion: none
     persist-authorization: true
   default-produces-media-type: application/json
+
+server:
+  # Render passes the port in PORT.
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    # Checking SMTP on every probe would hit Gmail; a mail outage must not take the API down.
+    mail:
+      enabled: false
