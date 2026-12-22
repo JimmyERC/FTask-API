@@ -17,7 +17,8 @@ spring:
     host: smtp.gmail.com
     port: 587
     username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    # Only used with MAIL_TRANSPORT=smtp.
+    password: ${MAIL_PASSWORD:}
     properties:
       "[mail.smtp.auth]": true
       "[mail.smtp.starttls.enable]": true
@@ -32,6 +33,13 @@ ftask:
       secret: ${JWT_SECRET}
   mail:
     from: ${MAIL_USERNAME}
+    # Render's free plan blocks outbound SMTP (ports 465/587): send over HTTPS with the
+    # Gmail API. Set MAIL_TRANSPORT=smtp to go back to SMTP (paid plan or another host).
+    transport: ${MAIL_TRANSPORT:gmail-api}
+    gmail:
+      client-id: ${GMAIL_CLIENT_ID:}
+      client-secret: ${GMAIL_CLIENT_SECRET:}
+      refresh-token: ${GMAIL_REFRESH_TOKEN:}
   storage:
     supabase:
       url: ${SUPABASE_URL}
