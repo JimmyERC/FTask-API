@@ -200,6 +200,12 @@ cp .env.example .env   # rellenar con las credenciales reales
 
 ---
 
+## Despliegue
+
+Cada merge en `main` se prueba, se publica como imagen Docker en GHCR y se despliega en Render. La configuración inicial (Supabase en la nube, Gmail, Render y el *Deploy Hook*) está en [docs/DEPLOY.md](docs/DEPLOY.md).
+
+---
+
 ## Documentación de la API
 
 Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md). Con la API en marcha, Swagger UI está en <http://localhost:8080/swagger-ui.html> (en producción, solo con `SWAGGER_ENABLED=true`).
@@ -215,6 +221,8 @@ Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md).
 - [x] Sesiones y configuración Pomodoro
 - [x] Métricas y estimación de finalización
 - [x] Documentación de la API (OpenAPI / Swagger)
+- [x] CI con GitHub Actions
+- [ ] Despliegue en Render (el pipeline está listo; falta crear el servicio, ver [docs/DEPLOY.md](docs/DEPLOY.md))
 - [ ] Frontend en Angular (repositorio aparte)
 
 ---
