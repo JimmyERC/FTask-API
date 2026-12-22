@@ -12,6 +12,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Tareas](#tareas)
 - [Configuración Pomodoro](#configuración-pomodoro)
 - [Sesiones Pomodoro](#sesiones-pomodoro)
+- [Métricas](#métricas)
 
 ---
 
@@ -665,3 +666,48 @@ Efectos:
 **Qué validar**
 - [ ] Aparecen las completadas y las interrumpidas.
 - [ ] La tarea de otro usuario → `404`.
+
+---
+
+## Métricas
+
+`GET {{baseUrl}}/api/v1/metrics?period=WEEK`
+
+Header `Authorization: Bearer {{accessToken}}`. `period` (en mayúsculas): `TODAY` (por defecto), `WEEK` (de lunes a domingo), `MONTH` o `YEAR`. Es siempre el período actual, calculado con la `timezone` de tu perfil.
+
+**Respuesta `200`:**
+
+```json
+{
+  "period": "WEEK",
+  "timezone": "America/El_Salvador",
+  "from": "2026-12-21T00:00:00-06:00",
+  "to": "2026-12-28T00:00:00-06:00",
+  "completedPomodoros": 1,
+  "focusMinutes": 29,
+  "focusSeconds": 1740,
+  "completedTasks": 1,
+  "completedProjects": 0,
+  "inProgressProjects": 1
+}
+```
+
+| Campo | Qué cuenta |
+|---|---|
+| `from` / `to` | Límites del período en tu zona horaria (`to` no se incluye) |
+| `completedPomodoros` | Sesiones `COMPLETED` que empezaron en el período |
+| `focusSeconds` / `focusMinutes` | Tiempo de todas las sesiones del período, también las interrumpidas (minutos redondeados hacia abajo) |
+| `completedTasks` | Tareas completadas en el período que siguen completadas (también las que completó su proyecto) |
+| `completedProjects` | Proyectos completados en el período que siguen completados |
+| `inProgressProjects` | Proyectos `IN_PROGRESS` ahora mismo (no depende del período) |
+
+Las tareas y proyectos eliminados no cuentan; las sesiones de tareas eliminadas sí (se conservan para el historial).
+
+**Errores:** `400` si `period` no es uno de los cuatro valores (p. ej. `week` en minúsculas).
+
+**Qué validar**
+- [ ] Sin actividad, todo en `0`.
+- [ ] Una sesión completada de 25 min y una interrumpida de 4 min → `completedPomodoros: 1`, `focusMinutes: 29`.
+- [ ] Completar una tarea suma en `completedTasks`; reabrirla la resta.
+- [ ] Cambia tu `timezone` a `Asia/Tokyo` en el perfil → `from` termina en `+09:00`.
+- [ ] `WEEK` empieza el lunes a las 00:00.
