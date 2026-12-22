@@ -198,11 +198,17 @@ cp .env.example .env   # rellenar con las credenciales reales
 
 ---
 
+## Documentación de la API
+
+Todos los endpoints, con ejemplos y casos a validar: [docs/API.md](docs/API.md).
+
+---
+
 ## Roadmap
 
 - [x] Autenticación (registro, verificación de correo, login con contraseña/OTP, refresh tokens)
 - [x] Perfil de usuario
-- [ ] CRUD de proyectos
+- [x] CRUD de proyectos
 - [ ] CRUD de tareas
 - [ ] Sesiones y configuración Pomodoro
 - [ ] Métricas y estimación de finalización
