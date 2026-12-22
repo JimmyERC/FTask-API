@@ -378,10 +378,11 @@ Los dos campos son opcionales; solo cambia lo que envíes. `"description": ""` b
 
 Sin body. **Respuesta `200`:** el proyecto con `status: "COMPLETED"` y `completedAt` con la fecha.
 
-Se marca a mano, aunque tenga tareas sin terminar. Completar el proyecto también completará todas sus tareas, conservando sus Pomodoros (llega con #15; de momento las tareas no cambian).
+Se marca a mano, aunque tenga tareas sin terminar. Completar el proyecto también completa todas sus tareas, conservando sus Pomodoros.
 
 **Qué validar**
 - [ ] El proyecto aparece con `?status=COMPLETED`.
+- [ ] Todas sus tareas pasan a `COMPLETED`, y cada una conserva su `completedPomodoros`.
 - [ ] Completarlo otra vez → `409`.
 - [ ] El proyecto de otro usuario → `404`.
 
@@ -391,11 +392,12 @@ Se marca a mano, aunque tenga tareas sin terminar. Completar el proyecto tambié
 
 Sin body. **Respuesta `200`:** el proyecto vuelve a `IN_PROGRESS` si alguna de sus tareas tiene Pomodoros registrados, o a `PENDING` si no. `completedAt` vuelve a `null`.
 
-Sus tareas volverán a como estaban antes de completar el proyecto: las que completó el proyecto recuperarán su estado previo y las que ya estaban completadas seguirán así (llega con #15).
+Sus tareas vuelven a como estaban antes de completar el proyecto: las que completó el proyecto recuperan su estado previo (si eran `PENDING` y mientras tanto recibieron Pomodoros, pasan a `IN_PROGRESS`), y las que ya estaban completadas siguen así.
 
 **Qué validar**
 - [ ] Sin tareas con Pomodoros, vuelve a `PENDING`.
 - [ ] Con alguna tarea con Pomodoros (cuando se puedan registrar, #17), vuelve a `IN_PROGRESS`.
+- [ ] Con 3 tareas: completa una a mano, luego completa el proyecto y reábrelo → la que completaste sigue `COMPLETED` y las otras dos vuelven a `PENDING`.
 - [ ] Reabrir un proyecto que no está completado → `409`.
 
 ### Eliminar un proyecto
@@ -495,6 +497,31 @@ Los tres campos son opcionales; solo cambia lo que envíes. `"description": ""` 
 **Qué validar**
 - [ ] Enviar solo `estimatedPomodoros` conserva nombre y descripción.
 - [ ] `"estimatedPomodoros": 0` o `"name": "  "` → `400`.
+
+### Completar una tarea
+
+`POST {{baseUrl}}/api/v1/tasks/{{taskId}}/complete`
+
+Sin body. **Respuesta `200`:** la tarea con `status: "COMPLETED"` y `completedAt` con la fecha. Se puede completar en cualquier momento, aunque no haya llegado a sus `estimatedPomodoros`.
+
+**Qué validar**
+- [ ] Completar una tarea con 0 Pomodoros funciona.
+- [ ] Completarla otra vez → `409`.
+- [ ] Completar una tarea no completa su proyecto.
+
+### Reabrir una tarea
+
+`POST {{baseUrl}}/api/v1/tasks/{{taskId}}/reopen`
+
+Sin body. **Respuesta `200`:** vuelve a `IN_PROGRESS` si tiene Pomodoros registrados, o a `PENDING` si no. `completedAt` vuelve a `null`.
+
+Efectos sobre el proyecto:
+- Si el proyecto estaba `COMPLETED`, se reabre (y sus otras tareas vuelven a como estaban).
+- Si la tarea vuelve a `IN_PROGRESS` y el proyecto estaba `PENDING`, el proyecto pasa a `IN_PROGRESS`.
+
+**Qué validar**
+- [ ] Reabrir una tarea que no está completada → `409`.
+- [ ] Reabrir una tarea de un proyecto completado → el proyecto deja de estar `COMPLETED`.
 
 ### Eliminar una tarea
 
