@@ -13,6 +13,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Configuración Pomodoro](#configuración-pomodoro)
 - [Sesiones Pomodoro](#sesiones-pomodoro)
 - [Métricas](#métricas)
+- [Estimación de finalización](#estimación-de-finalización)
 
 ---
 
@@ -711,3 +712,51 @@ Las tareas y proyectos eliminados no cuentan; las sesiones de tareas eliminadas 
 - [ ] Completar una tarea suma en `completedTasks`; reabrirla la resta.
 - [ ] Cambia tu `timezone` a `Asia/Tokyo` en el perfil → `from` termina en `+09:00`.
 - [ ] `WEEK` empieza el lunes a las 00:00.
+
+---
+
+## Estimación de finalización
+
+`GET {{baseUrl}}/api/v1/metrics/estimation`
+
+`GET {{baseUrl}}/api/v1/metrics/estimation?projectId={{projectId}}` (solo las tareas de ese proyecto)
+
+Header `Authorization: Bearer {{accessToken}}`. Calcula a qué hora terminarías tus tareas sin completar si empezaras ahora, encadenando Pomodoros con los descansos de tu configuración (sin descanso después del último).
+
+**Respuesta `200`** (dos tareas con 3 y 2 Pomodoros estimados, configuración por defecto):
+
+```json
+{
+  "pendingTasks": 2,
+  "remainingPomodoros": 5,
+  "shortBreaks": 3,
+  "longBreaks": 1,
+  "totalMinutes": 155,
+  "timezone": "America/El_Salvador",
+  "finishAt": "2026-12-21T22:05:43.737-06:00"
+}
+```
+
+Fórmula (la del README):
+
+```
+n            = Σ max(0, estimatedPomodoros - completedPomodoros) de las tareas sin completar
+breaks       = max(0, n - 1)
+longBreaks   = floor(breaks / longBreakInterval)
+shortBreaks  = breaks - longBreaks
+totalMinutes = n * focusMinutes + shortBreaks * shortBreakMinutes + longBreaks * longBreakMinutes
+finishAt     = ahora + totalMinutes   (en tu zona horaria)
+```
+
+- Cuentan las tareas `PENDING` e `IN_PROGRESS` no eliminadas. Una tarea que ya superó su estimación aporta 0.
+- Sin trabajo pendiente: todo en `0` y `finishAt` es ahora.
+
+**Errores:** `404` si `projectId` no existe, está eliminado o es de otro usuario.
+
+**Qué validar**
+- [ ] Sin tareas → `totalMinutes: 0`.
+- [ ] 1 Pomodoro restante → 25 min, sin descansos.
+- [ ] 4 Pomodoros → 3 descansos cortos y ninguno largo (115 min).
+- [ ] 5 Pomodoros → 3 cortos y 1 largo (155 min).
+- [ ] Cambiar `focusMinutes` en la configuración cambia la estimación.
+- [ ] Completar una tarea la saca del cálculo.
