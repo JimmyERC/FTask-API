@@ -11,6 +11,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Proyectos](#proyectos)
 - [Tareas](#tareas)
 - [Tareas de la semana](#tareas-de-la-semana)
+- [Listas del año](#listas-del-año)
 - [Configuración Pomodoro](#configuración-pomodoro)
 - [Sesiones Pomodoro](#sesiones-pomodoro)
 - [Métricas](#métricas)
@@ -35,6 +36,8 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 | `projectId` | `id` de un proyecto creado |
 | `taskId` | `id` de una tarea creada |
 | `weekItemId` | `id` de una tarea de la semana |
+| `sectionId` | `id` de una sección de una lista del año |
+| `goalItemId` | `id` de un elemento de una lista del año |
 
 Los endpoints protegidos necesitan el header:
 
@@ -629,6 +632,171 @@ Todos los campos son opcionales:
 ### Borrar una tarea de la semana
 
 `DELETE {{baseUrl}}/api/v1/week/items/{{weekItemId}}` → `204`
+
+---
+
+## Listas del año
+
+"X cosas que quiero hacer en X año". Todos necesitan `Authorization: Bearer {{accessToken}}`.
+
+Hay una lista por año, con secciones (y un nivel de subsecciones) que contienen elementos sin Pomodoros. No están conectadas con las tareas de la semana. El número de cosas no se guarda: es `total`, el recuento de elementos.
+
+### Crear la lista de un año
+
+`POST {{baseUrl}}/api/v1/goal-lists`
+
+```json
+{ "year": 2027 }
+```
+
+`year` es obligatorio, de 2000 a 2100. **Respuesta `201`** con la lista (mismo formato que "Ver la lista de un año").
+
+**Qué validar**
+- [ ] Repetir un año → `409`.
+- [ ] Sin `year` o con `1999` → `400`.
+
+### Ver mis años
+
+`GET {{baseUrl}}/api/v1/goal-lists`
+
+```json
+[
+  { "year": 2027, "total": 65, "done": 0 },
+  { "year": 2026, "total": 87, "done": 66 }
+]
+```
+
+### Ver la lista de un año
+
+`GET {{baseUrl}}/api/v1/goal-lists/2027`
+
+```json
+{
+  "year": 2027,
+  "total": 1,
+  "done": 0,
+  "sections": [
+    {
+      "id": "5b1c0a52-3a53-4d3f-8f0e-0f5f3f1f8a11",
+      "parentId": null,
+      "name": "Libros / Mangas",
+      "icon": "📚",
+      "position": 0,
+      "items": [],
+      "subsections": [
+        {
+          "id": "9c7be3a0-57b4-4c0e-a7a5-2b8f7b0c1d22",
+          "parentId": "5b1c0a52-3a53-4d3f-8f0e-0f5f3f1f8a11",
+          "name": "Libros",
+          "icon": null,
+          "position": 0,
+          "items": [
+            {
+              "id": "e2a4c6d8-1b3d-4f5a-9c7e-0a1b2c3d4e5f",
+              "sectionId": "9c7be3a0-57b4-4c0e-a7a5-2b8f7b0c1d22",
+              "title": "Leer Hábitos Atómicos",
+              "date": null,
+              "recurring": false,
+              "position": 0,
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-12-24T04:30:00Z"
+            }
+          ],
+          "subsections": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+Un año sin lista → `404`.
+
+### Borrar la lista de un año
+
+`DELETE {{baseUrl}}/api/v1/goal-lists/2027` → `204`
+
+⚠️ Borra también sus secciones y elementos. No se puede deshacer.
+
+### Crear una sección o subsección
+
+`POST {{baseUrl}}/api/v1/goal-lists/2027/sections`
+
+```json
+{ "name": "Regalos", "icon": "🎁" }
+```
+
+Para una subsección, añade `parentId`:
+
+```json
+{ "name": "Mangas", "parentId": "{{sectionId}}" }
+```
+
+| Campo | Reglas |
+|---|---|
+| `name` | Obligatorio, hasta 100 caracteres. |
+| `icon` | Opcional, hasta 50 caracteres (p. ej. un emoji). |
+| `parentId` | Opcional: una sección de la misma lista. |
+
+**Qué validar**
+- [ ] Una subsección dentro de otra subsección → `400`.
+- [ ] `parentId` de otra lista → `404`.
+
+### Editar u ordenar una sección
+
+`PATCH {{baseUrl}}/api/v1/goal-sections/{{sectionId}}`
+
+```json
+{ "name": "Regalos y fechas", "icon": "🎉", "position": 0 }
+```
+
+Todos los campos son opcionales. Un `icon` vacío lo quita. `position` empieza en `0` y cuenta entre las secciones del mismo nivel.
+
+### Borrar una sección
+
+`DELETE {{baseUrl}}/api/v1/goal-sections/{{sectionId}}` → `204`. Borra también sus subsecciones y elementos.
+
+### Añadir un elemento
+
+`POST {{baseUrl}}/api/v1/goal-sections/{{sectionId}}/items`
+
+```json
+{ "title": "Darle un regalo a mi mamá", "date": "2027-05-10", "recurring": true }
+```
+
+| Campo | Reglas |
+|---|---|
+| `title` | Obligatorio, hasta 200 caracteres. |
+| `date` | Opcional, `yyyy-MM-dd`. |
+| `recurring` | Opcional, `false` por defecto. Marca el elemento como repetitivo cada año. |
+
+### Editar, mover, ordenar o marcar un elemento
+
+`PATCH {{baseUrl}}/api/v1/goal-items/{{goalItemId}}`
+
+```json
+{
+  "title": "Regalo del día de la madre",
+  "date": "",
+  "recurring": true,
+  "sectionId": "{{sectionId}}",
+  "position": 0,
+  "done": true
+}
+```
+
+Todos los campos son opcionales. `date` vacía quita la fecha. Al cambiar `sectionId` sin `position`, va al final de la sección nueva.
+
+**Qué validar**
+- [ ] Con `position: 0` pasa a ser el primero de su sección y los demás se recolocan.
+- [ ] `done: true` suma en `done` de la lista; `done: false` lo resta.
+- [ ] Moverlo a una sección de otro año → `400`.
+- [ ] La lista, la sección o el elemento de otro usuario → `404`.
+
+### Borrar un elemento
+
+`DELETE {{baseUrl}}/api/v1/goal-items/{{goalItemId}}` → `204`
 
 ---
 
