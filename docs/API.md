@@ -649,6 +649,11 @@ Todos los campos son opcionales:
 
 Hay una lista por año, con secciones (y un nivel de subsecciones) que contienen elementos sin Pomodoros. No están conectadas con las tareas de la semana. El número de cosas no se guarda: es `total`, el recuento de elementos.
 
+**Histórico:** al acabar el 31 de diciembre, en tu zona horaria, la lista del año se cierra (`closed: true`) y queda como estaba:
+- se puede ver siempre, pero cualquier cambio en ella, sus secciones o sus elementos → `409`;
+- completar, reabrir o borrar después un proyecto o una tarea no cambia lo que estaba marcado;
+- sus elementos repetitivos se siguen copiando al crear el año siguiente.
+
 ### Crear la lista de un año
 
 `POST {{baseUrl}}/api/v1/goal-lists`
@@ -657,7 +662,7 @@ Hay una lista por año, con secciones (y un nivel de subsecciones) que contienen
 { "year": 2027 }
 ```
 
-`year` es obligatorio, de 2000 a 2100. **Respuesta `201`** con la lista (mismo formato que "Ver la lista de un año").
+`year` es obligatorio, hasta 2100, y no puede ser un año que ya acabó. **Respuesta `201`** con la lista (mismo formato que "Ver la lista de un año").
 
 Si tienes una lista de un año anterior, la nueva empieza con sus elementos **repetitivos** (`recurring: true`), tomados de la más reciente:
 - se copian solo las secciones y subsecciones que tengan alguno;
@@ -667,7 +672,7 @@ Si tienes una lista de un año anterior, la nueva empieza con sus elementos **re
 **Qué validar**
 - [ ] Con "Regalos" repetitivos en 2027, crear 2028 trae esa sección con las fechas de 2028.
 - [ ] Repetir un año → `409`.
-- [ ] Sin `year` o con `1999` → `400`.
+- [ ] Sin `year` o con un año pasado → `400`.
 
 ### Ver mis años
 
@@ -675,10 +680,12 @@ Si tienes una lista de un año anterior, la nueva empieza con sus elementos **re
 
 ```json
 [
-  { "year": 2027, "total": 65, "done": 0 },
-  { "year": 2026, "total": 87, "done": 66 }
+  { "year": 2027, "total": 65, "done": 0, "closed": false },
+  { "year": 2026, "total": 87, "done": 66, "closed": true }
 ]
 ```
+
+Los años con `closed: true` ya acabaron: son históricos de solo lectura.
 
 ### Ver la lista de un año
 
@@ -689,6 +696,7 @@ Si tienes una lista de un año anterior, la nueva empieza con sus elementos **re
   "year": 2027,
   "total": 1,
   "done": 0,
+  "closed": false,
   "sections": [
     {
       "id": "5b1c0a52-3a53-4d3f-8f0e-0f5f3f1f8a11",
@@ -727,13 +735,13 @@ Si tienes una lista de un año anterior, la nueva empieza con sus elementos **re
 }
 ```
 
-Un año sin lista → `404`.
+Sirve igual para los años anteriores. Un año sin lista → `404`.
 
 ### Borrar la lista de un año
 
 `DELETE {{baseUrl}}/api/v1/goal-lists/2027` → `204`
 
-⚠️ Borra también sus secciones y elementos. No se puede deshacer.
+⚠️ Borra también sus secciones y elementos. No se puede deshacer. Un año cerrado no se puede borrar (`409`).
 
 ### Crear una sección o subsección
 

@@ -30,7 +30,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - **Reglas de negocio con memoria:** al reabrir un proyecto completado, cada tarea vuelve exactamente al estado que tenía antes.
 - **Métricas en la zona horaria del usuario:** "hoy" y "esta semana" significan lo mismo para quien vive en El Salvador que para quien vive en Tokio, cambios de horario incluidos.
 - **Errores homogéneos** con [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) en toda la API.
-- **Tests contra PostgreSQL real** con Testcontainers (más de 150 tests), ejecutados en cada Pull Request.
+- **Tests contra PostgreSQL real** con Testcontainers (más de 190 tests), ejecutados en cada Pull Request.
 - **Entrega continua:** cada merge en `main` se prueba, se publica como imagen Docker en GHCR y se despliega en Render.
 
 ---
@@ -74,6 +74,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - "X cosas que quiero hacer en X año": una lista por año, con el total y el progreso calculados a partir de sus elementos.
 - Se organizan en secciones con nombre e icono, y un nivel de subsecciones.
 - Cada elemento tiene título, fecha opcional y marca. El orden de secciones y elementos lo elige el usuario.
+- Al acabar el 31 de diciembre, en la zona horaria del usuario, la lista **se cierra como histórico**: se puede consultar, pero ya no cambia, aunque después se reabran los proyectos o tareas enlazados.
 - Los elementos **repetitivos** (p. ej. los regalos de cumpleaños) pasan solos, con su sección, a la lista del año siguiente al crearla.
 
 ### Convertir en tarea o proyecto
