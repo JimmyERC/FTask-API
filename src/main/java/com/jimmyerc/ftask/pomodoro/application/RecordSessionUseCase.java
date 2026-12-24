@@ -57,7 +57,7 @@ public class RecordSessionUseCase {
 		if (task.getStatus() == TaskStatus.COMPLETED && before != TaskStatus.COMPLETED) {
 			events.publishEvent(new TaskCompletionChangedEvent(userId));
 		}
-		if (started) {
+		if (started && task.hasProject()) {
 			projectStatus.taskStarted(userId, task.getProjectId());
 		}
 		return new Result(session, task);

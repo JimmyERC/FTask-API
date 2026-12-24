@@ -5,6 +5,7 @@ import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import java.time.Instant;
 import java.util.UUID;
 
+/** {@code projectId} is null when the task has no project. */
 public record TaskResponse(
 		UUID id,
 		UUID projectId,

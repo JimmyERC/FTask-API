@@ -57,7 +57,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Eliminación lógica: un proyecto eliminado oculta sus tareas, pero sus sesiones Pomodoro se conservan para las métricas. No hay papelera ni restauración.
 
 ### Tareas
-- Pertenecen a un proyecto. Tienen Pomodoros **estimados** (1 a 100) y **completados**, que pueden superar la estimación.
+- Pertenecen a un proyecto o a ninguno. Tienen Pomodoros **estimados** (1 a 100) y **completados**, que pueden superar la estimación.
 - Pasan a `IN_PROGRESS` con su primera sesión Pomodoro.
 - Se pueden completar a mano en cualquier momento, aunque no hayan llegado a su estimación.
 - Al **reabrirlas** vuelven a `IN_PROGRESS` si tienen Pomodoros (y eso reabre su proyecto) o a `PENDING` si no.
@@ -78,7 +78,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Los elementos **repetitivos** (p. ej. los regalos de cumpleaños) pasan solos, con su sección, a la lista del año siguiente al crearla.
 
 ### Convertir en tarea o proyecto
-- Una tarea de la semana o un elemento del año se puede convertir en **tarea** (en un proyecto existente, con su estimación) o en **proyecto** (con sus primeras tareas y sus estimaciones).
+- Una tarea de la semana o un elemento del año se puede convertir en **tarea** (con su estimación, en un proyecto existente o sin proyecto) o en **proyecto** (con sus primeras tareas y sus estimaciones).
 - El elemento sigue en su lista y se marca o desmarca al completar o reabrir lo que se creó. Si se borra, vuelve a ser un elemento normal.
 
 ### Pomodoro
@@ -159,7 +159,8 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | **Tareas** | | |
 | `POST` | `/projects/{id}/tasks` | Crear una tarea en un proyecto |
 | `GET` | `/projects/{id}/tasks?status=` | Listar las tareas de un proyecto |
-| `GET` | `/tasks?status=` | Listar todas mis tareas |
+| `POST` | `/tasks` | Crear una tarea sin proyecto |
+| `GET` | `/tasks?status=&withoutProject=` | Listar todas mis tareas, o solo las que no tienen proyecto |
 | `GET` | `/tasks/{id}` | Ver una tarea |
 | `PATCH` | `/tasks/{id}` | Editar nombre, descripción o estimación |
 | `POST` | `/tasks/{id}/complete` | Completar la tarea |
@@ -170,7 +171,7 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/week/items` | Añadir una tarea a la semana |
 | `PATCH` | `/week/items/{id}` | Editar, clasificar, ordenar o marcar |
 | `DELETE` | `/week/items/{id}` | Borrar una tarea de la semana |
-| `POST` | `/week/items/{id}/convert-to-task` | Convertirla en tarea de un proyecto |
+| `POST` | `/week/items/{id}/convert-to-task` | Convertirla en tarea, con o sin proyecto |
 | `POST` | `/week/items/{id}/convert-to-project` | Convertirla en proyecto con sus primeras tareas |
 | **Listas del año** | | |
 | `POST` | `/goal-lists` | Crear la lista de un año |
@@ -183,7 +184,7 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/goal-sections/{id}/items` | Añadir un elemento |
 | `PATCH` | `/goal-items/{id}` | Editar, mover, ordenar o marcar un elemento |
 | `DELETE` | `/goal-items/{id}` | Borrar un elemento |
-| `POST` | `/goal-items/{id}/convert-to-task` | Convertirlo en tarea de un proyecto |
+| `POST` | `/goal-items/{id}/convert-to-task` | Convertirlo en tarea, con o sin proyecto |
 | `POST` | `/goal-items/{id}/convert-to-project` | Convertirlo en proyecto con sus primeras tareas |
 | **Pomodoro** | | |
 | `GET` | `/pomodoro/settings` | Ver mi configuración |
@@ -205,7 +206,7 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 |---|---|
 | **User** | email, username, passwordHash, profilePicturePath, emailVerified, timezone, createdAt, updatedAt |
 | **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
-| **Task** | project, user, name, description, estimatedPomodoros, completedPomodoros, status, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
+| **Task** | project (opcional), user, name, description, estimatedPomodoros, completedPomodoros, status, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
 | **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt, project, task |
 | **GoalList** | user, year, createdAt |
 | **GoalSection** | list, user, parent, name, icon, position, createdAt |

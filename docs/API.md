@@ -431,7 +431,7 @@ Sus tareas vuelven a como estaban antes de completar el proyecto: las que comple
 
 ## Tareas
 
-Todos necesitan `Authorization: Bearer {{accessToken}}`. Una tarea siempre pertenece a un proyecto tuyo; la tarea o el proyecto de otro usuario responden `404`.
+Todos necesitan `Authorization: Bearer {{accessToken}}`. Una tarea pertenece a un proyecto tuyo o a ninguno; la tarea o el proyecto de otro usuario responden `404`.
 
 Estados: `PENDING` → `IN_PROGRESS` → `COMPLETED`. `completedPomodoros` no se edita a mano: lo sumarán las sesiones Pomodoro (#17) y puede superar a `estimatedPomodoros`.
 
@@ -476,6 +476,21 @@ Estados: `PENDING` → `IN_PROGRESS` → `COMPLETED`. `completedPomodoros` no se
 - [ ] Crear una tarea en un proyecto `COMPLETED` lo reabre (vuelve a `PENDING`, o a `IN_PROGRESS` si alguna tarea tiene Pomodoros).
 - [ ] En un proyecto de otro usuario o eliminado → `404`.
 
+### Crear una tarea sin proyecto
+
+`POST {{baseUrl}}/api/v1/tasks`
+
+```json
+{ "name": "Llamar al banco", "estimatedPomodoros": 1 }
+```
+
+Mismos campos, reglas y respuesta `201` que en un proyecto, con `"projectId": null`. Se edita, completa, reabre y borra igual que las demás, y acepta sesiones Pomodoro.
+
+**Qué validar**
+- [ ] La respuesta tiene `projectId: null`.
+- [ ] Registrar una sesión, completarla y reabrirla funciona sin ningún proyecto.
+- [ ] Borrar un proyecto no la borra.
+
 ### Listar las tareas de un proyecto
 
 `GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks`
@@ -490,10 +505,13 @@ En orden de creación. Filtro opcional `status`.
 
 `GET {{baseUrl}}/api/v1/tasks?status=IN_PROGRESS`
 
-Tareas de todos tus proyectos, en orden de creación. Útil para ver qué tienes pendiente sin entrar proyecto por proyecto.
+`GET {{baseUrl}}/api/v1/tasks?withoutProject=true` (solo las que no tienen proyecto)
+
+Todas tus tareas, con y sin proyecto, en orden de creación. Los filtros se pueden combinar. Útil para ver qué tienes pendiente sin entrar proyecto por proyecto.
 
 **Qué validar**
 - [ ] No aparecen tareas de otros usuarios ni de proyectos eliminados.
+- [ ] Con `withoutProject=true` no aparece ninguna tarea de un proyecto.
 - [ ] `?status=DONE` → `400`.
 
 ### Ver una tarea
@@ -845,7 +863,7 @@ El elemento convertido **sigue en su sitio**, con `projectId` o `taskId`, y sigu
 
 | Campo | Reglas |
 |---|---|
-| `projectId` | Obligatorio: un proyecto tuyo. Si está completado, se reabre. |
+| `projectId` | Opcional: un proyecto tuyo. Si está completado, se reabre. Sin él, la tarea no pertenece a ninguno. |
 | `estimatedPomodoros` | Obligatorio, 1–100. |
 | `name` | Opcional, hasta 200 caracteres. Por defecto, el título del elemento. |
 
@@ -875,7 +893,8 @@ La estimación del proyecto es la suma de sus tareas (5 en el ejemplo). El resto
 **Respuesta `200`** de ambos: el elemento, con su `projectId` o `taskId`.
 
 **Qué validar**
-- [ ] Sin estimación, sin `projectId` o con `tasks` vacío → `400`.
+- [ ] Sin estimación o con `tasks` vacío → `400`.
+- [ ] Convertir en tarea sin `projectId` crea una tarea con `projectId: null`.
 - [ ] Un título de más de 100 caracteres sin `name` → `400` al convertir en proyecto.
 - [ ] Convertirlo dos veces, o si ya está marcado → `409`.
 - [ ] Completar y reabrir el proyecto o la tarea marca y desmarca el elemento.

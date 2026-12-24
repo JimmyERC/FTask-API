@@ -21,7 +21,10 @@ public class CreateWorkFromItemUseCase {
 		this.tasks = tasks;
 	}
 
-	/** @return the id of the new task */
+	/**
+	 * @param projectId null for a task without a project
+	 * @return the id of the new task
+	 */
 	@Transactional
 	public UUID createTask(UUID userId, String title, NewTask task, UUID projectId) {
 		String name = task.name() == null ? title : task.name();

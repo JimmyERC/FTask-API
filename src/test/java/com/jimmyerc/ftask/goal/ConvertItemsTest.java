@@ -106,11 +106,22 @@ class ConvertItemsTest extends GoalApiTest {
 
 		assertThat(send(path + "/convert-to-task", "{\"projectId\": \"" + projectId + "\"}"))
 				.hasStatus(HttpStatus.BAD_REQUEST);
-		assertThat(send(path + "/convert-to-task", "{\"estimatedPomodoros\": 1}")).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(send(path + "/convert-to-project", "{}")).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(send(path + "/convert-to-project", "{\"tasks\": []}")).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(send(path + "/convert-to-project", "{\"tasks\": [{\"name\": \"Clase 1\"}]}"))
 				.hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"week", "goal"})
+	void theProjectOfTheTaskIsOptional(String kind) {
+		String path = newItem(kind, "Llamar al banco");
+
+		String taskId = json(send(path + "/convert-to-task", "{\"estimatedPomodoros\": 1}"), "$.taskId");
+
+		assertThat(get("/tasks/" + taskId)).bodyJson().extractingPath("$.projectId").isNull();
+		send("/tasks/" + taskId + "/complete", "");
+		assertThat(patch(path, "{}")).bodyJson().extractingPath("$.done").isEqualTo(true);
 	}
 
 	@Test

@@ -20,7 +20,10 @@ public interface TaskRepository {
 	/** {@code status} null means every status. */
 	List<Task> findAllByProjectId(UUID projectId, TaskStatus status);
 
-	/** Tasks of every project of the user; {@code status} null means every status. */
+	/** Tasks of the user without a project; {@code status} null means every status. */
+	List<Task> findAllWithoutProject(UUID userId, TaskStatus status);
+
+	/** Every task of the user, with or without a project; {@code status} null means every status. */
 	List<Task> findAllByUserId(UUID userId, TaskStatus status);
 
 	void deleteAllByProjectId(UUID projectId, Instant now);
