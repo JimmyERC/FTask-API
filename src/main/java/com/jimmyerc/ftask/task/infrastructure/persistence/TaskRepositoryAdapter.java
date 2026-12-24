@@ -42,6 +42,11 @@ class TaskRepositoryAdapter implements TaskRepository {
 	}
 
 	@Override
+	public List<Task> findAllWithoutProject(UUID userId, TaskStatus status) {
+		return jpa.findActiveWithoutProject(userId, status).stream().map(TaskRepositoryAdapter::toDomain).toList();
+	}
+
+	@Override
 	public List<Task> findAllByUserId(UUID userId, TaskStatus status) {
 		return jpa.findActiveByUser(userId, status).stream().map(TaskRepositoryAdapter::toDomain).toList();
 	}

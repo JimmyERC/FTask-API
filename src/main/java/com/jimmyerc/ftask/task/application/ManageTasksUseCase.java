@@ -14,7 +14,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Create, read, update and delete tasks. A task always belongs to a project of the same user. */
+/** Create, read, update and delete tasks. A task may belong to a project of the same user. */
 @Service
 public class ManageTasksUseCase {
 
@@ -31,11 +31,16 @@ public class ManageTasksUseCase {
 		this.clock = clock;
 	}
 
-	/** Adding a task to a completed project reopens the project (and restores its tasks). */
+	/**
+	 * Adding a task to a completed project reopens the project (and restores its tasks).
+	 *
+	 * @param projectId null for a task without a project
+	 */
 	@Transactional
 	public Task create(UUID userId, UUID projectId, String name, String description, int estimatedPomodoros) {
-		requireProject(userId, projectId);
-		projectStatus.reopenIfCompleted(userId, projectId);
+		if (projectId != null) {
+			projectStatus.reopenIfCompleted(userId, projectId);
+		}
 		return tasks.save(Task.create(projectId, userId, name, description, estimatedPomodoros, clock.instant()));
 	}
 
@@ -43,6 +48,11 @@ public class ManageTasksUseCase {
 	public List<Task> listByProject(UUID userId, UUID projectId, TaskStatus status) {
 		requireProject(userId, projectId);
 		return tasks.findAllByProjectId(projectId, status);
+	}
+
+	@Transactional(readOnly = true)
+	public List<Task> listWithoutProject(UUID userId, TaskStatus status) {
+		return tasks.findAllWithoutProject(userId, status);
 	}
 
 	@Transactional(readOnly = true)

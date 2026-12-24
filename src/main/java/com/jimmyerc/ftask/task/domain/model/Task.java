@@ -11,6 +11,7 @@ import lombok.Getter;
 public class Task {
 
 	private final UUID id;
+	/** Null when the task does not belong to any project. */
 	private final UUID projectId;
 	private final UUID userId;
 	private String name;
@@ -29,7 +30,7 @@ public class Task {
 			int completedPomodoros, TaskStatus status, Instant createdAt, Instant updatedAt, Instant completedAt,
 			TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
 		this.id = Objects.requireNonNull(id);
-		this.projectId = Objects.requireNonNull(projectId);
+		this.projectId = projectId;
 		this.userId = Objects.requireNonNull(userId);
 		this.name = Objects.requireNonNull(name);
 		this.description = description;
@@ -73,6 +74,10 @@ public class Task {
 		requirePositive(estimatedPomodoros);
 		this.estimatedPomodoros = estimatedPomodoros;
 		updatedAt = now;
+	}
+
+	public boolean hasProject() {
+		return projectId != null;
 	}
 
 	public boolean hasPomodoros() {

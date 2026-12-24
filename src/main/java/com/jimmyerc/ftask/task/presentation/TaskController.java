@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Tasks", description = "Tasks belong to a project.")
+@Tag(name = "Tasks", description = "Tasks belong to a project, or to none.")
 @RestController
 @RequestMapping("/api/v1")
 class TaskController {
@@ -42,9 +42,14 @@ class TaskController {
 	@PostMapping("/projects/{projectId}/tasks")
 	ResponseEntity<TaskResponse> create(@CurrentUserId UUID userId, @PathVariable UUID projectId,
 			@Valid @RequestBody CreateTaskRequest request) {
-		int estimate = request.estimatedPomodoros() == null ? 1 : request.estimatedPomodoros();
-		var task = TaskResponse.from(tasks.create(userId, projectId, request.name(), request.description(), estimate));
-		return ResponseEntity.created(URI.create("/api/v1/tasks/" + task.id())).body(task);
+		return created(userId, projectId, request);
+	}
+
+	@Operation(summary = "Create a task without a project")
+	@PostMapping("/tasks")
+	ResponseEntity<TaskResponse> createWithoutProject(@CurrentUserId UUID userId,
+			@Valid @RequestBody CreateTaskRequest request) {
+		return created(userId, null, request);
 	}
 
 	@Operation(summary = "List the tasks of a project")
@@ -54,10 +59,12 @@ class TaskController {
 		return tasks.listByProject(userId, projectId, status).stream().map(TaskResponse::from).toList();
 	}
 
-	@Operation(summary = "List all my tasks, optionally by status")
+	@Operation(summary = "List all my tasks, or only those without a project")
 	@GetMapping("/tasks")
-	List<TaskResponse> listAll(@CurrentUserId UUID userId, @RequestParam(required = false) TaskStatus status) {
-		return tasks.listAll(userId, status).stream().map(TaskResponse::from).toList();
+	List<TaskResponse> listAll(@CurrentUserId UUID userId, @RequestParam(required = false) TaskStatus status,
+			@RequestParam(defaultValue = "false") boolean withoutProject) {
+		var found = withoutProject ? tasks.listWithoutProject(userId, status) : tasks.listAll(userId, status);
+		return found.stream().map(TaskResponse::from).toList();
 	}
 
 	@Operation(summary = "Get a task")
@@ -91,6 +98,12 @@ class TaskController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@CurrentUserId UUID userId, @PathVariable UUID taskId) {
 		tasks.delete(userId, taskId);
+	}
+
+	private ResponseEntity<TaskResponse> created(UUID userId, UUID projectId, CreateTaskRequest request) {
+		int estimate = request.estimatedPomodoros() == null ? 1 : request.estimatedPomodoros();
+		var task = TaskResponse.from(tasks.create(userId, projectId, request.name(), request.description(), estimate));
+		return ResponseEntity.created(URI.create("/api/v1/tasks/" + task.id())).body(task);
 	}
 
 }
