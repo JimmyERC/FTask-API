@@ -45,4 +45,10 @@ public interface GoalRepository {
 
 	void deleteItem(UUID itemId);
 
+	/**
+	 * Brings the converted items of the user up to date: done when their project or task is completed,
+	 * and plain items again if it was deleted.
+	 */
+	void syncLinkedItems(UUID userId);
+
 }

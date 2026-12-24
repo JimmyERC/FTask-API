@@ -53,6 +53,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - **Reabrir** un proyecto lo deja en `IN_PROGRESS` si alguna tarea tiene Pomodoros, o en `PENDING` si no. Sus tareas vuelven a como estaban:
   - las que completó el proyecto recuperan su estado anterior (una `PENDING` que recibió Pomodoros mientras tanto vuelve como `IN_PROGRESS`);
   - las que ya estaban completadas antes siguen completadas.
+- Su estimación es la **suma de los Pomodoros de sus tareas**; no tiene una propia.
 - Eliminación lógica: un proyecto eliminado oculta sus tareas, pero sus sesiones Pomodoro se conservan para las métricas. No hay papelera ni restauración.
 
 ### Tareas
@@ -74,6 +75,10 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Se organizan en secciones con nombre e icono, y un nivel de subsecciones.
 - Cada elemento tiene título, fecha opcional y marca. El orden de secciones y elementos lo elige el usuario.
 - Los elementos **repetitivos** (p. ej. los regalos de cumpleaños) pasan solos, con su sección, a la lista del año siguiente al crearla.
+
+### Convertir en tarea o proyecto
+- Una tarea de la semana o un elemento del año se puede convertir en **tarea** (en un proyecto existente, con su estimación) o en **proyecto** (con sus primeras tareas y sus estimaciones).
+- El elemento sigue en su lista y se marca o desmarca al completar o reabrir lo que se creó. Si se borra, vuelve a ser un elemento normal.
 
 ### Pomodoro
 - **El cronómetro vive en el frontend.** La API recibe cada sesión de concentración ya terminada (`startedAt`, `endedAt`, `status`).
@@ -163,6 +168,8 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/week/items` | Añadir una tarea a la semana |
 | `PATCH` | `/week/items/{id}` | Editar, clasificar, ordenar o marcar |
 | `DELETE` | `/week/items/{id}` | Borrar una tarea de la semana |
+| `POST` | `/week/items/{id}/convert-to-task` | Convertirla en tarea de un proyecto |
+| `POST` | `/week/items/{id}/convert-to-project` | Convertirla en proyecto con sus primeras tareas |
 | **Listas del año** | | |
 | `POST` | `/goal-lists` | Crear la lista de un año |
 | `GET` | `/goal-lists` | Ver mis años con su progreso |
@@ -174,6 +181,8 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/goal-sections/{id}/items` | Añadir un elemento |
 | `PATCH` | `/goal-items/{id}` | Editar, mover, ordenar o marcar un elemento |
 | `DELETE` | `/goal-items/{id}` | Borrar un elemento |
+| `POST` | `/goal-items/{id}/convert-to-task` | Convertirlo en tarea de un proyecto |
+| `POST` | `/goal-items/{id}/convert-to-project` | Convertirlo en proyecto con sus primeras tareas |
 | **Pomodoro** | | |
 | `GET` | `/pomodoro/settings` | Ver mi configuración |
 | `PATCH` | `/pomodoro/settings` | Cambiar mi configuración (parcial) |
@@ -194,10 +203,10 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 | **User** | email, username, passwordHash, profilePicturePath, emailVerified, timezone, createdAt, updatedAt |
 | **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
 | **Task** | project, user, name, description, estimatedPomodoros, completedPomodoros, status, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
-| **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt |
+| **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt, project, task |
 | **GoalList** | user, year, createdAt |
 | **GoalSection** | list, user, parent, name, icon, position, createdAt |
-| **GoalItem** | section, user, title, date, recurring, position, createdAt, doneAt |
+| **GoalItem** | section, user, title, date, recurring, position, createdAt, doneAt, project, task |
 | **PomodoroSession** | user, task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`), createdAt |
 | **PomodoroSettings** | user, focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, autoStartBreaks, autoStartFocus |
 | **OtpCode** | user, codeHash, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, attempts, used |
@@ -389,6 +398,7 @@ La configuración inicial, que se hace una sola vez, está paso a paso en [docs/
 - [x] Despliegue en Render
 - [x] Tareas de la semana
 - [x] Listas del año
+- [x] Convertir en tareas o proyectos
 - [ ] Frontend en Angular (repositorio aparte)
 
 ---

@@ -15,6 +15,8 @@ import com.jimmyerc.ftask.goal.presentation.GoalRequests.UpdateGoalSectionReques
 import com.jimmyerc.ftask.goal.presentation.GoalResponses.GoalItemResponse;
 import com.jimmyerc.ftask.goal.presentation.GoalResponses.GoalListResponse;
 import com.jimmyerc.ftask.goal.presentation.GoalResponses.GoalSectionSummary;
+import com.jimmyerc.ftask.task.presentation.ConversionRequests.ConvertToProjectRequest;
+import com.jimmyerc.ftask.task.presentation.ConversionRequests.ConvertToTaskRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -115,6 +117,20 @@ class GoalController {
 		return GoalItemResponse.from(items.update(userId, itemId, new Changes(request.title(),
 				DatePatch.parse(request.date()), request.recurring(), request.sectionId(), request.position(),
 				request.done())));
+	}
+
+	@Operation(summary = "Convert an item into a task of a project")
+	@PostMapping("/goal-items/{itemId}/convert-to-task")
+	GoalItemResponse convertToTask(@CurrentUserId UUID userId, @PathVariable UUID itemId,
+			@Valid @RequestBody ConvertToTaskRequest request) {
+		return GoalItemResponse.from(items.convertToTask(userId, itemId, request.projectId(), request.task()));
+	}
+
+	@Operation(summary = "Convert an item into a project with its first tasks")
+	@PostMapping("/goal-items/{itemId}/convert-to-project")
+	GoalItemResponse convertToProject(@CurrentUserId UUID userId, @PathVariable UUID itemId,
+			@Valid @RequestBody ConvertToProjectRequest request) {
+		return GoalItemResponse.from(items.convertToProject(userId, itemId, request.name(), request.firstTasks()));
 	}
 
 	@Operation(summary = "Delete an item")

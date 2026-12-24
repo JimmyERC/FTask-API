@@ -12,6 +12,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Tareas](#tareas)
 - [Tareas de la semana](#tareas-de-la-semana)
 - [Listas del año](#listas-del-año)
+- [Convertir en tarea o proyecto](#convertir-en-tarea-o-proyecto)
 - [Configuración Pomodoro](#configuración-pomodoro)
 - [Sesiones Pomodoro](#sesiones-pomodoro)
 - [Métricas](#métricas)
@@ -337,13 +338,18 @@ Estados: `PENDING` → `IN_PROGRESS` → `COMPLETED`.
   "name": "FTask API",
   "description": "Backend de FTask en Spring Boot",
   "status": "PENDING",
+  "estimatedPomodoros": 0,
+  "completedPomodoros": 0,
   "createdAt": "2026-12-21T18:00:00Z",
   "updatedAt": "2026-12-21T18:00:00Z",
   "completedAt": null
 }
 ```
 
+`estimatedPomodoros` y `completedPomodoros` son la **suma de sus tareas**: el proyecto no tiene una estimación propia y no se puede enviar.
+
 **Qué validar**
+- [ ] Al añadir, editar o borrar tareas, cambia la suma del proyecto.
 - [ ] Un proyecto nuevo siempre empieza en `PENDING`.
 - [ ] Sin `name`, con `name` en blanco o de más de 100 caracteres → `400`.
 
@@ -573,7 +579,9 @@ La semana va del lunes al **domingo a medianoche**, en tu zona horaria. En ese m
       "position": 0,
       "done": false,
       "doneAt": null,
-      "createdAt": "2026-12-21T15:04:09.357Z"
+      "createdAt": "2026-12-21T15:04:09.357Z",
+      "projectId": null,
+      "taskId": null
     }
   ]
 }
@@ -706,7 +714,9 @@ Si tienes una lista de un año anterior, la nueva empieza con sus elementos **re
               "position": 0,
               "done": false,
               "doneAt": null,
-              "createdAt": "2026-12-24T04:30:00Z"
+              "createdAt": "2026-12-24T04:30:00Z",
+              "projectId": null,
+              "taskId": null
             }
           ],
           "subsections": []
@@ -803,6 +813,65 @@ Todos los campos son opcionales. `date` vacía quita la fecha. Al cambiar `secti
 ### Borrar un elemento
 
 `DELETE {{baseUrl}}/api/v1/goal-items/{{goalItemId}}` → `204`
+
+---
+
+## Convertir en tarea o proyecto
+
+Sirve igual para una tarea de la semana y para un elemento de una lista del año. Es opcional: lo que no necesita Pomodoros se marca a mano y ya está.
+
+El elemento convertido **sigue en su sitio**, con `projectId` o `taskId`, y sigue a lo que creaste:
+- se marca al completar el proyecto o la tarea, y se desmarca al reabrirlos; marcarlo a mano → `409`;
+- si borras el proyecto o la tarea, vuelve a ser un elemento normal;
+- borrar el elemento, o la limpieza de la semana, no borra el proyecto ni la tarea.
+
+### Convertir en tarea
+
+`POST {{baseUrl}}/api/v1/week/items/{{weekItemId}}/convert-to-task`
+
+`POST {{baseUrl}}/api/v1/goal-items/{{goalItemId}}/convert-to-task`
+
+```json
+{ "projectId": "{{projectId}}", "estimatedPomodoros": 4 }
+```
+
+| Campo | Reglas |
+|---|---|
+| `projectId` | Obligatorio: un proyecto tuyo. Si está completado, se reabre. |
+| `estimatedPomodoros` | Obligatorio, 1–100. |
+| `name` | Opcional, hasta 200 caracteres. Por defecto, el título del elemento. |
+
+### Convertir en proyecto
+
+`POST {{baseUrl}}/api/v1/week/items/{{weekItemId}}/convert-to-project`
+
+`POST {{baseUrl}}/api/v1/goal-items/{{goalItemId}}/convert-to-project`
+
+```json
+{
+  "name": "Curso de Angular",
+  "tasks": [
+    { "name": "Ver la clase 1", "estimatedPomodoros": 2 },
+    { "name": "Hacer la kata de la clase 1", "estimatedPomodoros": 3 }
+  ]
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `tasks` | Obligatorio, de 1 a 100 tareas. Cada una con `name` (hasta 200) y `estimatedPomodoros` (1–100), ambos obligatorios. |
+| `name` | Opcional, hasta 100 caracteres. Por defecto, el título del elemento. |
+
+La estimación del proyecto es la suma de sus tareas (5 en el ejemplo). El resto de las tareas se añaden después, con `POST /projects/{id}/tasks`.
+
+**Respuesta `200`** de ambos: el elemento, con su `projectId` o `taskId`.
+
+**Qué validar**
+- [ ] Sin estimación, sin `projectId` o con `tasks` vacío → `400`.
+- [ ] Un título de más de 100 caracteres sin `name` → `400` al convertir en proyecto.
+- [ ] Convertirlo dos veces, o si ya está marcado → `409`.
+- [ ] Completar y reabrir el proyecto o la tarea marca y desmarca el elemento.
+- [ ] Un proyecto o elemento de otro usuario → `404`.
 
 ---
 

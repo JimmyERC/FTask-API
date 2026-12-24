@@ -22,4 +22,10 @@ public interface WeekItemRepository {
 
 	void deleteDoneBefore(UUID userId, Instant limit);
 
+	/**
+	 * Brings the converted items of the user up to date: done when their project or task is completed,
+	 * and plain items again if it was deleted.
+	 */
+	void syncLinkedItems(UUID userId);
+
 }

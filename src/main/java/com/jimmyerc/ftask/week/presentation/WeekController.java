@@ -2,6 +2,8 @@ package com.jimmyerc.ftask.week.presentation;
 
 import com.jimmyerc.ftask.shared.presentation.CurrentUserId;
 import com.jimmyerc.ftask.shared.presentation.DatePatch;
+import com.jimmyerc.ftask.task.presentation.ConversionRequests.ConvertToProjectRequest;
+import com.jimmyerc.ftask.task.presentation.ConversionRequests.ConvertToTaskRequest;
 import com.jimmyerc.ftask.week.application.ManageWeekItemsUseCase;
 import com.jimmyerc.ftask.week.application.ManageWeekItemsUseCase.Changes;
 import com.jimmyerc.ftask.week.domain.model.WeekCategory;
@@ -62,6 +64,20 @@ class WeekController {
 			@Valid @RequestBody UpdateWeekItemRequest request) {
 		return WeekItemResponse.from(week.update(userId, itemId, new Changes(request.title(), DatePatch.parse(request.date()),
 				request.category(), request.position(), request.done())));
+	}
+
+	@Operation(summary = "Convert an item into a task of a project")
+	@PostMapping("/{itemId}/convert-to-task")
+	WeekItemResponse convertToTask(@CurrentUserId UUID userId, @PathVariable UUID itemId,
+			@Valid @RequestBody ConvertToTaskRequest request) {
+		return WeekItemResponse.from(week.convertToTask(userId, itemId, request.projectId(), request.task()));
+	}
+
+	@Operation(summary = "Convert an item into a project with its first tasks")
+	@PostMapping("/{itemId}/convert-to-project")
+	WeekItemResponse convertToProject(@CurrentUserId UUID userId, @PathVariable UUID itemId,
+			@Valid @RequestBody ConvertToProjectRequest request) {
+		return WeekItemResponse.from(week.convertToProject(userId, itemId, request.name(), request.firstTasks()));
 	}
 
 	@Operation(summary = "Delete an item")

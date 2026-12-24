@@ -47,4 +47,10 @@ class WeekItemJpaEntity {
 	@Column(name = "done_at")
 	private Instant doneAt;
 
+	@Column(name = "project_id")
+	private UUID projectId;
+
+	@Column(name = "task_id")
+	private UUID taskId;
+
 }
