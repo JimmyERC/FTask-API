@@ -74,9 +74,12 @@ El primer merge en `main` crea el paquete `ftask-api` en GHCR, privado por defec
    | `MAIL_USERNAME`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Paso 2 |
    | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Paso 1 |
    | `SWAGGER_ENABLED` | Opcional, `true` para publicar Swagger UI |
+   | `CORS_ALLOWED_ORIGINS` | Opcional: webs que pueden llamar a la API desde el navegador, separadas por comas, con `https://` y sin ruta. Ejemplo: `https://ftask.example.com` |
 
    La imagen ya fija `SPRING_PROFILES_ACTIVE=prod`, y Render pasa el puerto en `PORT`.
 5. Crea el servicio y comprueba `https://<servicio>.onrender.com/actuator/health` → `{"status":"UP"}`.
+
+   Sin `CORS_ALLOWED_ORIGINS`, CORS queda desactivado. Al definirla, la API rechaza con `403` cualquier otro origen, también si llega a través de un proxy: para usar el servidor de desarrollo de Angular contra producción, añade `http://localhost:4200` a la lista.
 
 ## 5. Deploy Hook en GitHub
 

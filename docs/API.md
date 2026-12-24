@@ -48,6 +48,18 @@ Authorization: Bearer {{accessToken}}
 
 Sin token, o con uno caducado o inválido, responden `401`.
 
+### Llamar a la API desde el navegador (CORS)
+
+- En local se permite cualquier puerto de `http://localhost` y `http://127.0.0.1`.
+- En producción, solo los orígenes de la variable `CORS_ALLOWED_ORIGINS` ([DEPLOY.md](DEPLOY.md), paso 4). Sin ella, CORS está desactivado.
+- No se usan cookies: el token va siempre en `Authorization`. Postman no envía `Origin`, así que no le afecta.
+
+`OPTIONS {{baseUrl}}/api/v1/projects`, con los headers `Origin: http://localhost:4200`, `Access-Control-Request-Method: GET` y `Access-Control-Request-Headers: authorization`
+
+**Qué validar**
+- [ ] Desde un origen permitido → `200` con `Access-Control-Allow-Origin`, sin token.
+- [ ] Desde otro origen → `403`.
+
 ---
 
 ## Formato de errores

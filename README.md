@@ -344,7 +344,7 @@ supabase stop
 | `dev` | Supabase local; correos en Mailpit; Swagger activo | Por defecto, sin configuración |
 | `prod` | Supabase en la nube; correos por la Gmail API; Swagger apagado salvo con `SWAGGER_ENABLED=true` | `SPRING_PROFILES_ACTIVE=prod` (la imagen Docker ya lo fija), con las credenciales en variables de entorno |
 
-Todas las variables de `prod` están documentadas en [.env.example](.env.example). Para ejecutar en local contra Supabase en la nube, rellena el `.env` con los valores reales y arranca con:
+Todas las variables de `prod` están documentadas en [.env.example](.env.example). Para que un frontend en otro dominio pueda llamar a la API, añade su dirección a `CORS_ALLOWED_ORIGINS`. Para ejecutar en local contra Supabase en la nube, rellena el `.env` con los valores reales y arranca con:
 
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=prod
