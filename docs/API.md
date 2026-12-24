@@ -10,6 +10,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Usuario y perfil](#usuario-y-perfil)
 - [Proyectos](#proyectos)
 - [Tareas](#tareas)
+- [Plantillas de tareas](#plantillas-de-tareas)
 - [Tareas de la semana](#tareas-de-la-semana)
 - [Listas del año](#listas-del-año)
 - [Convertir en tarea o proyecto](#convertir-en-tarea-o-proyecto)
@@ -36,6 +37,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 | `refreshToken` | `refreshToken` de la respuesta de login (dura 30 días; cambia en cada refresh) |
 | `projectId` | `id` de un proyecto creado |
 | `taskId` | `id` de una tarea creada |
+| `templateId` | `id` de una plantilla de tareas |
 | `weekItemId` | `id` de una tarea de la semana |
 | `sectionId` | `id` de una sección de una lista del año |
 | `goalItemId` | `id` de un elemento de una lista del año |
@@ -575,6 +577,75 @@ Efectos sobre el proyecto:
 
 **Qué validar**
 - [ ] Después, `GET /tasks/{{taskId}}` → `404` y no aparece en las listas.
+
+---
+
+## Plantillas de tareas
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`. Una plantilla guarda tareas que repites para añadirlas de una vez. La plantilla de otro usuario responde `404`.
+
+### Crear una plantilla
+
+`POST {{baseUrl}}/api/v1/task-templates`
+
+```json
+{
+  "name": "Rutina de estudio",
+  "tasks": [
+    { "name": "Repasar apuntes", "description": "Los de ayer", "estimatedPomodoros": 2 },
+    { "name": "Hacer ejercicios" }
+  ]
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `name` | Obligatorio, hasta 100 caracteres. |
+| `tasks` | Obligatorio, de 1 a 100, en el orden en que se crearán. Cada una tiene las reglas de una tarea: `name` obligatorio (hasta 200), `description` opcional (hasta 2000) y `estimatedPomodoros` opcional (1–100, por defecto `1`). |
+
+**Respuesta `201`:** la plantilla, con `id`, `name`, `tasks` y `createdAt`.
+
+### Listar mis plantillas
+
+`GET {{baseUrl}}/api/v1/task-templates`
+
+**Respuesta `200`:** todas, con sus tareas, en orden de creación.
+
+### Editar una plantilla
+
+`PATCH {{baseUrl}}/api/v1/task-templates/{{templateId}}`
+
+```json
+{ "name": "Rutina de tarde", "tasks": [{ "name": "Leer", "estimatedPomodoros": 1 }] }
+```
+
+Los dos campos son opcionales. `tasks` **sustituye la lista entera**: envía todas las que quieras conservar.
+
+### Usar una plantilla
+
+`POST {{baseUrl}}/api/v1/task-templates/{{templateId}}/apply`
+
+```json
+{ "projectId": "{{projectId}}" }
+```
+
+Crea sus tareas al final del proyecto. Sin `projectId` (`{}` o sin body), son tareas sin proyecto. Un proyecto completado se reabre.
+
+**Respuesta `201`:** la lista de tareas creadas.
+
+### Eliminar una plantilla
+
+`DELETE {{baseUrl}}/api/v1/task-templates/{{templateId}}`
+
+**Respuesta `204`.** Las tareas que creó siguen existiendo.
+
+**Qué validar**
+- [ ] Usarla en un proyecto → todas las tareas tienen su `projectId`, y suben los Pomodoros estimados del proyecto.
+- [ ] Usarla con `{}` → `projectId: null`, y aparecen en `GET /tasks?withoutProject=true`.
+- [ ] Usarla dos veces crea las tareas dos veces.
+- [ ] Editarla o borrarla no cambia las tareas ya creadas.
+- [ ] Sin `name`, con `tasks` vacío o con una tarea sin nombre → `400`.
+- [ ] Usarla en el proyecto de otro usuario → `404`.
 
 ---
 
