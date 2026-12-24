@@ -1,9 +1,12 @@
 package com.jimmyerc.ftask.task.domain.port;
 
+import com.jimmyerc.ftask.project.domain.model.ProjectPomodoros;
 import com.jimmyerc.ftask.task.domain.model.Task;
 import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,5 +26,8 @@ public interface TaskRepository {
 	void deleteAllByProjectId(UUID projectId, Instant now);
 
 	boolean anyWithPomodoros(UUID projectId);
+
+	/** Sums by project; projects without tasks are left out. */
+	Map<UUID, ProjectPomodoros> sumPomodoros(Collection<UUID> projectIds);
 
 }

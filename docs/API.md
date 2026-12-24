@@ -10,6 +10,9 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Usuario y perfil](#usuario-y-perfil)
 - [Proyectos](#proyectos)
 - [Tareas](#tareas)
+- [Tareas de la semana](#tareas-de-la-semana)
+- [Listas del año](#listas-del-año)
+- [Convertir en tarea o proyecto](#convertir-en-tarea-o-proyecto)
 - [Configuración Pomodoro](#configuración-pomodoro)
 - [Sesiones Pomodoro](#sesiones-pomodoro)
 - [Métricas](#métricas)
@@ -33,6 +36,9 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 | `refreshToken` | `refreshToken` de la respuesta de login (dura 30 días; cambia en cada refresh) |
 | `projectId` | `id` de un proyecto creado |
 | `taskId` | `id` de una tarea creada |
+| `weekItemId` | `id` de una tarea de la semana |
+| `sectionId` | `id` de una sección de una lista del año |
+| `goalItemId` | `id` de un elemento de una lista del año |
 
 Los endpoints protegidos necesitan el header:
 
@@ -332,13 +338,18 @@ Estados: `PENDING` → `IN_PROGRESS` → `COMPLETED`.
   "name": "FTask API",
   "description": "Backend de FTask en Spring Boot",
   "status": "PENDING",
+  "estimatedPomodoros": 0,
+  "completedPomodoros": 0,
   "createdAt": "2026-12-21T18:00:00Z",
   "updatedAt": "2026-12-21T18:00:00Z",
   "completedAt": null
 }
 ```
 
+`estimatedPomodoros` y `completedPomodoros` son la **suma de sus tareas**: el proyecto no tiene una estimación propia y no se puede enviar.
+
 **Qué validar**
+- [ ] Al añadir, editar o borrar tareas, cambia la suma del proyecto.
 - [ ] Un proyecto nuevo siempre empieza en `PENDING`.
 - [ ] Sin `name`, con `name` en blanco o de más de 100 caracteres → `400`.
 
@@ -536,6 +547,339 @@ Efectos sobre el proyecto:
 
 **Qué validar**
 - [ ] Después, `GET /tasks/{{taskId}}` → `404` y no aparece en las listas.
+
+---
+
+## Tareas de la semana
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`. Son tareas sin Pomodoros y no pertenecen a ningún proyecto.
+
+La semana va del lunes al **domingo a medianoche**, en tu zona horaria. En ese momento, lo marcado sale de la semana (se puede ver en la anterior y se borra una semana después) y lo no marcado sigue como estaba.
+
+### Ver la semana
+
+`GET {{baseUrl}}/api/v1/week/items`
+
+`GET {{baseUrl}}/api/v1/week/items?week=PREVIOUS`
+
+`week` admite `CURRENT` (por defecto) y `PREVIOUS`, que muestra la semana anterior tal y como acabó: lo que se marcó y lo que quedó pendiente.
+
+**Respuesta `200`:**
+
+```json
+{
+  "from": "2026-12-21",
+  "to": "2026-12-27",
+  "items": [
+    {
+      "id": "0d6f3f0e-6a0c-4d0e-9d1e-6b1f2f3a4b5c",
+      "title": "Estudiar las presentaciones 1, 2 y 3 de POO",
+      "date": "2026-12-23",
+      "category": "ESSENTIAL",
+      "position": 0,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-21T15:04:09.357Z",
+      "projectId": null,
+      "taskId": null
+    }
+  ]
+}
+```
+
+**Qué validar**
+- [ ] Las tareas salen por grupo y, dentro de cada uno, en tu orden.
+- [ ] `?week=PREVIOUS` → la semana pasada. `?week=NEXT` → `400`.
+
+### Añadir una tarea a la semana
+
+`POST {{baseUrl}}/api/v1/week/items`
+
+```json
+{
+  "title": "Estudiar las presentaciones 1, 2 y 3 de POO",
+  "date": "2026-12-23",
+  "category": "ESSENTIAL"
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `title` | Obligatorio, hasta 200 caracteres. |
+| `date` | Opcional, `yyyy-MM-dd`. |
+| `category` | Opcional: `GENERAL` (por defecto), `ESSENTIAL` o `NOT_ESSENTIAL`. |
+
+**Respuesta `201`** con la tarea, que se añade al final de su grupo.
+
+### Editar, clasificar, ordenar o marcar
+
+`PATCH {{baseUrl}}/api/v1/week/items/{{weekItemId}}`
+
+Todos los campos son opcionales:
+
+```json
+{
+  "title": "Estudiar las presentaciones 1 y 2 de POO",
+  "date": "",
+  "category": "NOT_ESSENTIAL",
+  "position": 0,
+  "done": true
+}
+```
+
+- `date` vacía quita la fecha.
+- `position` empieza en `0` y coloca la tarea en ese lugar de su grupo; las demás se recolocan. Un número mayor que el total la deja al final.
+- Al cambiar `category` sin `position`, va al final del grupo nuevo.
+
+**Qué validar**
+- [ ] Con `position: 0` pasa a ser la primera de su grupo.
+- [ ] `done: true` rellena `doneAt`; `done: false` lo vacía.
+- [ ] `position: -1`, un título vacío o una fecha imposible (`2026-02-31`) → `400`.
+- [ ] La tarea de otro usuario → `404`.
+
+### Borrar una tarea de la semana
+
+`DELETE {{baseUrl}}/api/v1/week/items/{{weekItemId}}` → `204`
+
+---
+
+## Listas del año
+
+"X cosas que quiero hacer en X año". Todos necesitan `Authorization: Bearer {{accessToken}}`.
+
+Hay una lista por año, con secciones (y un nivel de subsecciones) que contienen elementos sin Pomodoros. No están conectadas con las tareas de la semana. El número de cosas no se guarda: es `total`, el recuento de elementos.
+
+**Histórico:** al acabar el 31 de diciembre, en tu zona horaria, la lista del año se cierra (`closed: true`) y queda como estaba:
+- se puede ver siempre, pero cualquier cambio en ella, sus secciones o sus elementos → `409`;
+- completar, reabrir o borrar después un proyecto o una tarea no cambia lo que estaba marcado;
+- sus elementos repetitivos se siguen copiando al crear el año siguiente.
+
+### Crear la lista de un año
+
+`POST {{baseUrl}}/api/v1/goal-lists`
+
+```json
+{ "year": 2027 }
+```
+
+`year` es obligatorio, hasta 2100, y no puede ser un año que ya acabó. **Respuesta `201`** con la lista (mismo formato que "Ver la lista de un año").
+
+Si tienes una lista de un año anterior, la nueva empieza con sus elementos **repetitivos** (`recurring: true`), tomados de la más reciente:
+- se copian solo las secciones y subsecciones que tengan alguno;
+- los elementos llegan sin marcar, siguen siendo repetitivos y su fecha pasa al año nuevo (el 29 de febrero, al 28 si no es bisiesto);
+- la lista anterior no cambia. Lo que marques como repetitivo después de crear la nueva ya no se copia.
+
+**Qué validar**
+- [ ] Con "Regalos" repetitivos en 2027, crear 2028 trae esa sección con las fechas de 2028.
+- [ ] Repetir un año → `409`.
+- [ ] Sin `year` o con un año pasado → `400`.
+
+### Ver mis años
+
+`GET {{baseUrl}}/api/v1/goal-lists`
+
+```json
+[
+  { "year": 2027, "total": 65, "done": 0, "closed": false },
+  { "year": 2026, "total": 87, "done": 66, "closed": true }
+]
+```
+
+Los años con `closed: true` ya acabaron: son históricos de solo lectura.
+
+### Ver la lista de un año
+
+`GET {{baseUrl}}/api/v1/goal-lists/2027`
+
+```json
+{
+  "year": 2027,
+  "total": 1,
+  "done": 0,
+  "closed": false,
+  "sections": [
+    {
+      "id": "5b1c0a52-3a53-4d3f-8f0e-0f5f3f1f8a11",
+      "parentId": null,
+      "name": "Libros / Mangas",
+      "icon": "📚",
+      "position": 0,
+      "items": [],
+      "subsections": [
+        {
+          "id": "9c7be3a0-57b4-4c0e-a7a5-2b8f7b0c1d22",
+          "parentId": "5b1c0a52-3a53-4d3f-8f0e-0f5f3f1f8a11",
+          "name": "Libros",
+          "icon": null,
+          "position": 0,
+          "items": [
+            {
+              "id": "e2a4c6d8-1b3d-4f5a-9c7e-0a1b2c3d4e5f",
+              "sectionId": "9c7be3a0-57b4-4c0e-a7a5-2b8f7b0c1d22",
+              "title": "Leer Hábitos Atómicos",
+              "date": null,
+              "recurring": false,
+              "position": 0,
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-12-24T04:30:00Z",
+              "projectId": null,
+              "taskId": null
+            }
+          ],
+          "subsections": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+Sirve igual para los años anteriores. Un año sin lista → `404`.
+
+### Borrar la lista de un año
+
+`DELETE {{baseUrl}}/api/v1/goal-lists/2027` → `204`
+
+⚠️ Borra también sus secciones y elementos. No se puede deshacer. Un año cerrado no se puede borrar (`409`).
+
+### Crear una sección o subsección
+
+`POST {{baseUrl}}/api/v1/goal-lists/2027/sections`
+
+```json
+{ "name": "Regalos", "icon": "🎁" }
+```
+
+Para una subsección, añade `parentId`:
+
+```json
+{ "name": "Mangas", "parentId": "{{sectionId}}" }
+```
+
+| Campo | Reglas |
+|---|---|
+| `name` | Obligatorio, hasta 100 caracteres. |
+| `icon` | Opcional, hasta 50 caracteres (p. ej. un emoji). |
+| `parentId` | Opcional: una sección de la misma lista. |
+
+**Qué validar**
+- [ ] Una subsección dentro de otra subsección → `400`.
+- [ ] `parentId` de otra lista → `404`.
+
+### Editar u ordenar una sección
+
+`PATCH {{baseUrl}}/api/v1/goal-sections/{{sectionId}}`
+
+```json
+{ "name": "Regalos y fechas", "icon": "🎉", "position": 0 }
+```
+
+Todos los campos son opcionales. Un `icon` vacío lo quita. `position` empieza en `0` y cuenta entre las secciones del mismo nivel.
+
+### Borrar una sección
+
+`DELETE {{baseUrl}}/api/v1/goal-sections/{{sectionId}}` → `204`. Borra también sus subsecciones y elementos.
+
+### Añadir un elemento
+
+`POST {{baseUrl}}/api/v1/goal-sections/{{sectionId}}/items`
+
+```json
+{ "title": "Darle un regalo a mi mamá", "date": "2027-05-10", "recurring": true }
+```
+
+| Campo | Reglas |
+|---|---|
+| `title` | Obligatorio, hasta 200 caracteres. |
+| `date` | Opcional, `yyyy-MM-dd`. |
+| `recurring` | Opcional, `false` por defecto. Marca el elemento como repetitivo cada año. |
+
+### Editar, mover, ordenar o marcar un elemento
+
+`PATCH {{baseUrl}}/api/v1/goal-items/{{goalItemId}}`
+
+```json
+{
+  "title": "Regalo del día de la madre",
+  "date": "",
+  "recurring": true,
+  "sectionId": "{{sectionId}}",
+  "position": 0,
+  "done": true
+}
+```
+
+Todos los campos son opcionales. `date` vacía quita la fecha. Al cambiar `sectionId` sin `position`, va al final de la sección nueva.
+
+**Qué validar**
+- [ ] Con `position: 0` pasa a ser el primero de su sección y los demás se recolocan.
+- [ ] `done: true` suma en `done` de la lista; `done: false` lo resta.
+- [ ] Moverlo a una sección de otro año → `400`.
+- [ ] La lista, la sección o el elemento de otro usuario → `404`.
+
+### Borrar un elemento
+
+`DELETE {{baseUrl}}/api/v1/goal-items/{{goalItemId}}` → `204`
+
+---
+
+## Convertir en tarea o proyecto
+
+Sirve igual para una tarea de la semana y para un elemento de una lista del año. Es opcional: lo que no necesita Pomodoros se marca a mano y ya está.
+
+El elemento convertido **sigue en su sitio**, con `projectId` o `taskId`, y sigue a lo que creaste:
+- se marca al completar el proyecto o la tarea, y se desmarca al reabrirlos; marcarlo a mano → `409`;
+- si borras el proyecto o la tarea, vuelve a ser un elemento normal;
+- borrar el elemento, o la limpieza de la semana, no borra el proyecto ni la tarea.
+
+### Convertir en tarea
+
+`POST {{baseUrl}}/api/v1/week/items/{{weekItemId}}/convert-to-task`
+
+`POST {{baseUrl}}/api/v1/goal-items/{{goalItemId}}/convert-to-task`
+
+```json
+{ "projectId": "{{projectId}}", "estimatedPomodoros": 4 }
+```
+
+| Campo | Reglas |
+|---|---|
+| `projectId` | Obligatorio: un proyecto tuyo. Si está completado, se reabre. |
+| `estimatedPomodoros` | Obligatorio, 1–100. |
+| `name` | Opcional, hasta 200 caracteres. Por defecto, el título del elemento. |
+
+### Convertir en proyecto
+
+`POST {{baseUrl}}/api/v1/week/items/{{weekItemId}}/convert-to-project`
+
+`POST {{baseUrl}}/api/v1/goal-items/{{goalItemId}}/convert-to-project`
+
+```json
+{
+  "name": "Curso de Angular",
+  "tasks": [
+    { "name": "Ver la clase 1", "estimatedPomodoros": 2 },
+    { "name": "Hacer la kata de la clase 1", "estimatedPomodoros": 3 }
+  ]
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `tasks` | Obligatorio, de 1 a 100 tareas. Cada una con `name` (hasta 200) y `estimatedPomodoros` (1–100), ambos obligatorios. |
+| `name` | Opcional, hasta 100 caracteres. Por defecto, el título del elemento. |
+
+La estimación del proyecto es la suma de sus tareas (5 en el ejemplo). El resto de las tareas se añaden después, con `POST /projects/{id}/tasks`.
+
+**Respuesta `200`** de ambos: el elemento, con su `projectId` o `taskId`.
+
+**Qué validar**
+- [ ] Sin estimación, sin `projectId` o con `tasks` vacío → `400`.
+- [ ] Un título de más de 100 caracteres sin `name` → `400` al convertir en proyecto.
+- [ ] Convertirlo dos veces, o si ya está marcado → `409`.
+- [ ] Completar y reabrir el proyecto o la tarea marca y desmarca el elemento.
+- [ ] Un proyecto o elemento de otro usuario → `404`.
 
 ---
 
