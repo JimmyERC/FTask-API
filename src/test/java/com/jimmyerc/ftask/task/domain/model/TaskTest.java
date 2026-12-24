@@ -70,7 +70,7 @@ class TaskTest {
 	@Test
 	void aPendingTaskThatGotPomodorosComesBackInProgress() {
 		Task task = Task.restore(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "Tarea", null, 2, 1,
-				TaskStatus.COMPLETED, NOW, NOW, NOW, TaskStatus.PENDING, null);
+				TaskStatus.COMPLETED, 0, NOW, NOW, NOW, TaskStatus.PENDING, null);
 
 		task.restoreAfterProjectReopen(NOW);
 
@@ -79,7 +79,7 @@ class TaskTest {
 
 	private static Task task(TaskStatus status, int completedPomodoros) {
 		return Task.restore(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "Tarea", null, 2,
-				completedPomodoros, status, NOW, NOW, status == TaskStatus.COMPLETED ? NOW : null, null, null);
+				completedPomodoros, status, 0, NOW, NOW, status == TaskStatus.COMPLETED ? NOW : null, null, null);
 	}
 
 }

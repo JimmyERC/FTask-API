@@ -61,6 +61,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Pasan a `IN_PROGRESS` con su primera sesión Pomodoro.
 - Se pueden completar a mano en cualquier momento, aunque no hayan llegado a su estimación.
 - Al **reabrirlas** vuelven a `IN_PROGRESS` si tienen Pomodoros (y eso reabre su proyecto) o a `PENDING` si no.
+- El usuario elige su orden dentro del proyecto, o entre las que no tienen proyecto. Una tarea nueva va al final.
 - Crear o reabrir una tarea en un proyecto completado reabre el proyecto.
 - Eliminación lógica.
 
@@ -206,7 +207,7 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 |---|---|
 | **User** | email, username, passwordHash, profilePicturePath, emailVerified, timezone, createdAt, updatedAt |
 | **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
-| **Task** | project (opcional), user, name, description, estimatedPomodoros, completedPomodoros, status, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
+| **Task** | project (opcional), user, name, description, estimatedPomodoros, completedPomodoros, status, position, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
 | **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt, project, task |
 | **GoalList** | user, year, createdAt |
 | **GoalSection** | list, user, parent, name, icon, position, createdAt |

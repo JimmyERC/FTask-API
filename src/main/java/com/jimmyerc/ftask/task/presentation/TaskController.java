@@ -73,12 +73,12 @@ class TaskController {
 		return TaskResponse.from(tasks.get(userId, taskId));
 	}
 
-	@Operation(summary = "Update a task")
+	@Operation(summary = "Update a task, or move it to another position")
 	@PatchMapping("/tasks/{taskId}")
 	TaskResponse update(@CurrentUserId UUID userId, @PathVariable UUID taskId,
 			@Valid @RequestBody UpdateTaskRequest request) {
 		return TaskResponse.from(tasks.update(userId, taskId, request.name(), request.description(),
-				request.estimatedPomodoros()));
+				request.estimatedPomodoros(), request.position()));
 	}
 
 	@Operation(summary = "Complete a task")

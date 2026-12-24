@@ -14,14 +14,15 @@ public record TaskResponse(
 		int estimatedPomodoros,
 		int completedPomodoros,
 		TaskStatus status,
+		int position,
 		Instant createdAt,
 		Instant updatedAt,
 		Instant completedAt) {
 
 	static TaskResponse from(Task task) {
 		return new TaskResponse(task.getId(), task.getProjectId(), task.getName(), task.getDescription(),
-				task.getEstimatedPomodoros(), task.getCompletedPomodoros(), task.getStatus(), task.getCreatedAt(),
-				task.getUpdatedAt(), task.getCompletedAt());
+				task.getEstimatedPomodoros(), task.getCompletedPomodoros(), task.getStatus(), task.getPosition(),
+				task.getCreatedAt(), task.getUpdatedAt(), task.getCompletedAt());
 	}
 
 }

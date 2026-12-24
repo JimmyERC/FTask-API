@@ -45,6 +45,9 @@ class TaskJpaEntity {
 	@Column(nullable = false)
 	private TaskStatus status;
 
+	@Column(nullable = false)
+	private int position;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

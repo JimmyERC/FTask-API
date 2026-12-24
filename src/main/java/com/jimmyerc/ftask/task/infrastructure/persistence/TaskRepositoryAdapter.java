@@ -25,10 +25,12 @@ class TaskRepositoryAdapter implements TaskRepository {
 
 	@Override
 	public Task save(Task task) {
-		return toDomain(jpa.save(new TaskJpaEntity(task.getId(), task.getProjectId(), task.getUserId(),
-				task.getName(), task.getDescription(), task.getEstimatedPomodoros(), task.getCompletedPomodoros(),
-				task.getStatus(), task.getCreatedAt(), task.getUpdatedAt(), task.getCompletedAt(),
-				task.getStatusBeforeProjectCompletion(), task.getDeletedAt())));
+		return toDomain(jpa.save(toEntity(task)));
+	}
+
+	@Override
+	public void saveAll(Collection<Task> tasks) {
+		jpa.saveAll(tasks.stream().map(TaskRepositoryAdapter::toEntity).toList());
 	}
 
 	@Override
@@ -67,11 +69,18 @@ class TaskRepositoryAdapter implements TaskRepository {
 				sum -> new ProjectPomodoros((int) sum.getEstimated(), (int) sum.getCompleted())));
 	}
 
+	private static TaskJpaEntity toEntity(Task task) {
+		return new TaskJpaEntity(task.getId(), task.getProjectId(), task.getUserId(), task.getName(),
+				task.getDescription(), task.getEstimatedPomodoros(), task.getCompletedPomodoros(), task.getStatus(),
+				task.getPosition(), task.getCreatedAt(), task.getUpdatedAt(), task.getCompletedAt(),
+				task.getStatusBeforeProjectCompletion(), task.getDeletedAt());
+	}
+
 	private static Task toDomain(TaskJpaEntity entity) {
 		return Task.restore(entity.getId(), entity.getProjectId(), entity.getUserId(), entity.getName(),
 				entity.getDescription(), entity.getEstimatedPomodoros(), entity.getCompletedPomodoros(),
-				entity.getStatus(), entity.getCreatedAt(), entity.getUpdatedAt(), entity.getCompletedAt(),
-				entity.getStatusBeforeProjectCompletion(), entity.getDeletedAt());
+				entity.getStatus(), entity.getPosition(), entity.getCreatedAt(), entity.getUpdatedAt(),
+				entity.getCompletedAt(), entity.getStatusBeforeProjectCompletion(), entity.getDeletedAt());
 	}
 
 }
