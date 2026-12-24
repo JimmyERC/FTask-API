@@ -1058,6 +1058,35 @@ Las tareas y proyectos eliminados no cuentan; las sesiones de tareas eliminadas 
 - [ ] Cambia tu `timezone` a `Asia/Tokyo` en el perfil → `from` termina en `+09:00`.
 - [ ] `WEEK` empieza el lunes a las 00:00.
 
+### Concentración por día
+
+`GET {{baseUrl}}/api/v1/metrics/timeline?period=WEEK`
+
+Header `Authorization: Bearer {{accessToken}}`. Reparte el tiempo de concentración del período en puntos: uno por día, o uno por mes con `YEAR`. `period` admite los mismos valores que las métricas; por defecto, `WEEK`.
+
+**Respuesta `200`:**
+
+```json
+{
+  "period": "WEEK",
+  "timezone": "America/El_Salvador",
+  "granularity": "DAY",
+  "points": [
+    { "date": "2026-12-21", "completedPomodoros": 1, "focusMinutes": 29, "focusSeconds": 1740 },
+    { "date": "2026-12-22", "completedPomodoros": 0, "focusMinutes": 0, "focusSeconds": 0 }
+  ]
+}
+```
+
+- `granularity`: `DAY` o `MONTH`. `date` es el primer día de cada punto, en tu zona horaria.
+- Salen todos los días del período, también los vacíos y los que aún no llegan.
+- Cada sesión cuenta en el día en que empezó, así que la suma coincide con la de `GET /metrics`.
+
+**Qué validar**
+- [ ] `WEEK` devuelve 7 puntos, de lunes a domingo; `YEAR`, 12.
+- [ ] Una sesión a las 23:30 cuenta en ese día, no en el siguiente.
+- [ ] `?period=week` → `400`.
+
 ---
 
 ## Estimación de finalización
