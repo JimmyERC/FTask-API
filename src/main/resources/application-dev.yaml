@@ -16,6 +16,9 @@ ftask:
     jwt:
       # Development only. Production reads JWT_SECRET.
       secret: dev-only-secret-change-me-0123456789abcdef
+    cors:
+      # The Angular dev server, whatever its port.
+      allowed-origins: "http://localhost:[*],http://127.0.0.1:[*]"
   mail:
     from: no-reply@ftask.local
   storage:
