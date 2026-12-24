@@ -464,11 +464,14 @@ Estados: `PENDING` → `IN_PROGRESS` → `COMPLETED`. `completedPomodoros` no se
   "estimatedPomodoros": 4,
   "completedPomodoros": 0,
   "status": "PENDING",
+  "position": 0,
   "createdAt": "2026-12-22T01:04:09.357Z",
   "updatedAt": "2026-12-22T01:04:09.357Z",
   "completedAt": null
 }
 ```
+
+La tarea nueva se añade al final (`position` es su lugar en el proyecto, desde `0`).
 
 **Qué validar**
 - [ ] Una tarea nueva empieza en `PENDING` con `completedPomodoros: 0`.
@@ -497,7 +500,7 @@ Mismos campos, reglas y respuesta `201` que en un proyecto, con `"projectId": nu
 
 `GET {{baseUrl}}/api/v1/projects/{{projectId}}/tasks?status=PENDING`
 
-En orden de creación. Filtro opcional `status`.
+En tu orden (`position`). Filtro opcional `status`.
 
 ### Listar todas mis tareas
 
@@ -507,7 +510,7 @@ En orden de creación. Filtro opcional `status`.
 
 `GET {{baseUrl}}/api/v1/tasks?withoutProject=true` (solo las que no tienen proyecto)
 
-Todas tus tareas, con y sin proyecto, en orden de creación. Los filtros se pueden combinar. Útil para ver qué tienes pendiente sin entrar proyecto por proyecto.
+Todas tus tareas, con y sin proyecto, en orden de creación; con `withoutProject=true`, en tu orden. Los filtros se pueden combinar. Útil para ver qué tienes pendiente sin entrar proyecto por proyecto.
 
 **Qué validar**
 - [ ] No aparecen tareas de otros usuarios ni de proyectos eliminados.
@@ -526,11 +529,18 @@ Todas tus tareas, con y sin proyecto, en orden de creación. Los filtros se pued
 { "name": "Diseñar el esquema", "description": "", "estimatedPomodoros": 6 }
 ```
 
-Los tres campos son opcionales; solo cambia lo que envíes. `"description": ""` borra la descripción.
+```json
+{ "position": 0 }
+```
+
+Los campos son opcionales; solo cambia lo que envíes. `"description": ""` borra la descripción.
+
+`position` empieza en `0` y coloca la tarea en ese lugar de su proyecto (o entre las que no tienen proyecto), contando también las completadas; las demás se recolocan. Un número mayor que el total la deja al final.
 
 **Qué validar**
 - [ ] Enviar solo `estimatedPomodoros` conserva nombre y descripción.
-- [ ] `"estimatedPomodoros": 0` o `"name": "  "` → `400`.
+- [ ] `"estimatedPomodoros": 0`, `"name": "  "` o `"position": -1` → `400`.
+- [ ] Crea «Leer la sección 4» y después «Leer la sección 3»; envía `"position": 0` en la segunda → la lista sale 3, 4.
 
 ### Completar una tarea
 
