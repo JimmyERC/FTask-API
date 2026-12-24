@@ -69,6 +69,11 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - La semana acaba el **domingo a medianoche**, en la zona horaria del usuario: lo marcado sale de la lista y lo no marcado sigue para la siguiente.
 - Se puede consultar la **semana anterior** tal y como acabó. Lo marcado se borra una semana después.
 
+### Listas del año
+- "X cosas que quiero hacer en X año": una lista por año, con el total y el progreso calculados a partir de sus elementos.
+- Se organizan en secciones con nombre e icono, y un nivel de subsecciones.
+- Cada elemento tiene título, fecha opcional y marca. El orden de secciones y elementos lo elige el usuario.
+
 ### Pomodoro
 - **El cronómetro vive en el frontend.** La API recibe cada sesión de concentración ya terminada (`startedAt`, `endedAt`, `status`).
 - Una sesión `COMPLETED` suma un Pomodoro a la tarea. Una `INTERRUPTED` no lo suma, pero guarda su duración real para las métricas de tiempo.
@@ -157,6 +162,17 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/week/items` | Añadir una tarea a la semana |
 | `PATCH` | `/week/items/{id}` | Editar, clasificar, ordenar o marcar |
 | `DELETE` | `/week/items/{id}` | Borrar una tarea de la semana |
+| **Listas del año** | | |
+| `POST` | `/goal-lists` | Crear la lista de un año |
+| `GET` | `/goal-lists` | Ver mis años con su progreso |
+| `GET` | `/goal-lists/{year}` | Ver la lista de un año |
+| `DELETE` | `/goal-lists/{year}` | Borrar la lista de un año |
+| `POST` | `/goal-lists/{year}/sections` | Crear una sección o subsección |
+| `PATCH` | `/goal-sections/{id}` | Editar u ordenar una sección |
+| `DELETE` | `/goal-sections/{id}` | Borrar una sección y su contenido |
+| `POST` | `/goal-sections/{id}/items` | Añadir un elemento |
+| `PATCH` | `/goal-items/{id}` | Editar, mover, ordenar o marcar un elemento |
+| `DELETE` | `/goal-items/{id}` | Borrar un elemento |
 | **Pomodoro** | | |
 | `GET` | `/pomodoro/settings` | Ver mi configuración |
 | `PATCH` | `/pomodoro/settings` | Cambiar mi configuración (parcial) |
@@ -178,6 +194,9 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 | **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
 | **Task** | project, user, name, description, estimatedPomodoros, completedPomodoros, status, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
 | **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt |
+| **GoalList** | user, year, createdAt |
+| **GoalSection** | list, user, parent, name, icon, position, createdAt |
+| **GoalItem** | section, user, title, date, recurring, position, createdAt, doneAt |
 | **PomodoroSession** | user, task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`), createdAt |
 | **PomodoroSettings** | user, focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, autoStartBreaks, autoStartFocus |
 | **OtpCode** | user, codeHash, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, attempts, used |
@@ -200,6 +219,7 @@ com.jimmyerc.ftask
 ├── project     // Projects and their status
 ├── task        // Tasks and their status (depends on project)
 ├── week        // To-dos of the week, without Pomodoros
+├── goal        // Yearly lists with sections, without Pomodoros
 ├── pomodoro    // Settings and focus sessions
 └── metrics     // Period metrics and finish estimation (read-only)
 
@@ -367,6 +387,7 @@ La configuración inicial, que se hace una sola vez, está paso a paso en [docs/
 - [x] CI con GitHub Actions
 - [x] Despliegue en Render
 - [x] Tareas de la semana
+- [x] Listas del año
 - [ ] Frontend en Angular (repositorio aparte)
 
 ---
