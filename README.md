@@ -65,6 +65,11 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Crear o reabrir una tarea en un proyecto completado reabre el proyecto.
 - Eliminación lógica.
 
+### Plantillas de tareas
+- Guardan las tareas que se repiten (nombre, descripción y estimación, en orden) para añadirlas de una vez.
+- Se usan dentro de un proyecto, y sus tareas quedan en él, o sin proyecto. Van al final, y se puede usar la misma plantilla las veces que haga falta.
+- Las tareas creadas son independientes: cambiar o borrar la plantilla no las toca.
+
 ### Tareas de la semana
 - Una lista sencilla para la semana, sin Pomodoros ni proyecto: título, fecha opcional y si está marcada.
 - Se clasifican en **general** (sin clasificar), **esencial** y **no esencial**, en el orden que elija el usuario.
@@ -167,6 +172,12 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/tasks/{id}/complete` | Completar la tarea |
 | `POST` | `/tasks/{id}/reopen` | Reabrir la tarea |
 | `DELETE` | `/tasks/{id}` | Eliminar la tarea |
+| **Plantillas de tareas** | | |
+| `GET` | `/task-templates` | Listar mis plantillas con sus tareas |
+| `POST` | `/task-templates` | Crear una plantilla |
+| `PATCH` | `/task-templates/{id}` | Cambiarle el nombre o las tareas |
+| `DELETE` | `/task-templates/{id}` | Eliminarla (sus tareas ya creadas siguen) |
+| `POST` | `/task-templates/{id}/apply` | Crear sus tareas en un proyecto o sin él |
 | **Semana** | | |
 | `GET` | `/week/items?week=` | Ver mi semana, o la anterior con `PREVIOUS` |
 | `POST` | `/week/items` | Añadir una tarea a la semana |
@@ -208,6 +219,7 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 | **User** | email, username, passwordHash, profilePicturePath, emailVerified, timezone, createdAt, updatedAt |
 | **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
 | **Task** | project (opcional), user, name, description, estimatedPomodoros, completedPomodoros, status, position, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
+| **TaskTemplate** | user, name, tasks (name, description, estimatedPomodoros), createdAt |
 | **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt, project, task |
 | **GoalList** | user, year, createdAt |
 | **GoalSection** | list, user, parent, name, icon, position, createdAt |
@@ -233,6 +245,7 @@ com.jimmyerc.ftask
 ├── auth        // Email verification, OTP, login, refresh tokens
 ├── project     // Projects and their status
 ├── task        // Tasks and their status (depends on project)
+├── template    // Task templates (depends on task)
 ├── week        // To-dos of the week, without Pomodoros
 ├── goal        // Yearly lists with sections, without Pomodoros
 ├── pomodoro    // Settings and focus sessions
@@ -404,6 +417,7 @@ La configuración inicial, que se hace una sola vez, está paso a paso en [docs/
 - [x] Tareas de la semana
 - [x] Listas del año
 - [x] Convertir en tareas o proyectos
+- [x] Plantillas de tareas
 - [ ] Frontend en Angular (repositorio aparte)
 
 ---

@@ -19,7 +19,7 @@ public record TaskResponse(
 		Instant updatedAt,
 		Instant completedAt) {
 
-	static TaskResponse from(Task task) {
+	public static TaskResponse from(Task task) {
 		return new TaskResponse(task.getId(), task.getProjectId(), task.getName(), task.getDescription(),
 				task.getEstimatedPomodoros(), task.getCompletedPomodoros(), task.getStatus(), task.getPosition(),
 				task.getCreatedAt(), task.getUpdatedAt(), task.getCompletedAt());
