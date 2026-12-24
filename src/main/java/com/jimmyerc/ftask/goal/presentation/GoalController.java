@@ -6,7 +6,6 @@ import com.jimmyerc.ftask.goal.application.ManageGoalItemsUseCase;
 import com.jimmyerc.ftask.goal.application.ManageGoalItemsUseCase.Changes;
 import com.jimmyerc.ftask.goal.application.ManageGoalListsUseCase;
 import com.jimmyerc.ftask.goal.application.ManageGoalSectionsUseCase;
-import com.jimmyerc.ftask.goal.domain.model.GoalProgress;
 import com.jimmyerc.ftask.goal.presentation.GoalRequests.CreateGoalItemRequest;
 import com.jimmyerc.ftask.goal.presentation.GoalRequests.CreateGoalListRequest;
 import com.jimmyerc.ftask.goal.presentation.GoalRequests.CreateGoalSectionRequest;
@@ -15,6 +14,7 @@ import com.jimmyerc.ftask.goal.presentation.GoalRequests.UpdateGoalSectionReques
 import com.jimmyerc.ftask.goal.presentation.GoalResponses.GoalItemResponse;
 import com.jimmyerc.ftask.goal.presentation.GoalResponses.GoalListResponse;
 import com.jimmyerc.ftask.goal.presentation.GoalResponses.GoalSectionSummary;
+import com.jimmyerc.ftask.goal.presentation.GoalResponses.GoalYearResponse;
 import com.jimmyerc.ftask.task.presentation.ConversionRequests.ConvertToProjectRequest;
 import com.jimmyerc.ftask.task.presentation.ConversionRequests.ConvertToTaskRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Goals", description = "X things I want to do in X year: one list per year, with sections.")
+@Tag(name = "Goals", description = "X things I want to do in X year: one list per year, with sections. Past years are read-only.")
 @RestController
 @RequestMapping("/api/v1")
 class GoalController {
@@ -60,8 +60,8 @@ class GoalController {
 
 	@Operation(summary = "List my years with their progress")
 	@GetMapping("/goal-lists")
-	List<GoalProgress> listYears(@CurrentUserId UUID userId) {
-		return lists.list(userId);
+	List<GoalYearResponse> listYears(@CurrentUserId UUID userId) {
+		return lists.list(userId).stream().map(GoalYearResponse::from).toList();
 	}
 
 	@Operation(summary = "Get the list of a year with its sections and items")

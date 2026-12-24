@@ -4,13 +4,16 @@ import com.jimmyerc.ftask.pomodoro.domain.model.PomodoroSession;
 import com.jimmyerc.ftask.pomodoro.domain.model.SessionStatus;
 import com.jimmyerc.ftask.pomodoro.domain.port.PomodoroSessionRepository;
 import com.jimmyerc.ftask.project.application.ChangeProjectStatusUseCase;
+import com.jimmyerc.ftask.task.domain.event.TaskCompletionChangedEvent;
 import com.jimmyerc.ftask.task.domain.exception.TaskNotFoundException;
 import com.jimmyerc.ftask.task.domain.model.Task;
+import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import com.jimmyerc.ftask.task.domain.port.TaskRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,14 +24,17 @@ public class RecordSessionUseCase {
 	private final TaskRepository tasks;
 	private final PomodoroSettingsUseCase settings;
 	private final ChangeProjectStatusUseCase projectStatus;
+	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
 	public RecordSessionUseCase(PomodoroSessionRepository sessions, TaskRepository tasks,
-			PomodoroSettingsUseCase settings, ChangeProjectStatusUseCase projectStatus, Clock clock) {
+			PomodoroSettingsUseCase settings, ChangeProjectStatusUseCase projectStatus,
+			ApplicationEventPublisher events, Clock clock) {
 		this.sessions = sessions;
 		this.tasks = tasks;
 		this.settings = settings;
 		this.projectStatus = projectStatus;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -45,8 +51,12 @@ public class RecordSessionUseCase {
 				PomodoroSession.record(userId, taskId, startedAt, endedAt, status, now));
 
 		boolean autoComplete = settings.get(userId).isAutoCompleteTasks();
+		TaskStatus before = task.getStatus();
 		boolean started = task.registerSession(session.isCompleted(), autoComplete, now);
 		tasks.save(task);
+		if (task.getStatus() == TaskStatus.COMPLETED && before != TaskStatus.COMPLETED) {
+			events.publishEvent(new TaskCompletionChangedEvent(userId));
+		}
 		if (started) {
 			projectStatus.taskStarted(userId, task.getProjectId());
 		}

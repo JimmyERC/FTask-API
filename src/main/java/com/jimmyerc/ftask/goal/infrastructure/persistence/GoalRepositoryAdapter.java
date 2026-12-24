@@ -38,6 +38,11 @@ class GoalRepositoryAdapter implements GoalRepository {
 	}
 
 	@Override
+	public Optional<GoalList> findList(UUID listId) {
+		return lists.findById(listId).map(GoalRepositoryAdapter::toDomain);
+	}
+
+	@Override
 	public Optional<GoalList> findLatestListBefore(UUID userId, int year) {
 		return lists.findFirstByUserIdAndYearLessThanOrderByYearDesc(userId, year)
 				.map(GoalRepositoryAdapter::toDomain);
@@ -105,9 +110,9 @@ class GoalRepositoryAdapter implements GoalRepository {
 	}
 
 	@Override
-	public void syncLinkedItems(UUID userId) {
-		items.syncWithProjects(userId);
-		items.syncWithTasks(userId);
+	public void syncLinkedItems(UUID userId, int currentYear) {
+		items.syncWithProjects(userId, currentYear);
+		items.syncWithTasks(userId, currentYear);
 	}
 
 	private static GoalList toDomain(GoalListJpaEntity entity) {

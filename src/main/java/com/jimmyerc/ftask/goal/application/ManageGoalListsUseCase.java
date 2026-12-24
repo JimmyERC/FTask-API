@@ -1,6 +1,7 @@
 package com.jimmyerc.ftask.goal.application;
 
 import com.jimmyerc.ftask.shared.domain.exception.ConflictException;
+import com.jimmyerc.ftask.shared.domain.exception.InvalidRequestException;
 import com.jimmyerc.ftask.goal.domain.exception.GoalListNotFoundException;
 import com.jimmyerc.ftask.goal.domain.model.GoalItem;
 import com.jimmyerc.ftask.goal.domain.model.GoalList;
@@ -18,21 +19,26 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** One list per year. */
+/** One list per year. Lists of past years are read-only history. */
 @Service
 public class ManageGoalListsUseCase {
 
 	private final GoalRepository goals;
+	private final GoalCalendar calendar;
 	private final Clock clock;
 
-	public ManageGoalListsUseCase(GoalRepository goals, Clock clock) {
+	public ManageGoalListsUseCase(GoalRepository goals, GoalCalendar calendar, Clock clock) {
 		this.goals = goals;
+		this.calendar = calendar;
 		this.clock = clock;
 	}
 
 	/** Starts with the recurring items of the latest earlier list, in the same sections. */
 	@Transactional
 	public GoalListView create(UUID userId, int year) {
+		if (year < calendar.currentYear(userId)) {
+			throw new InvalidRequestException(year + " already ended");
+		}
 		if (goals.findList(userId, year).isPresent()) {
 			throw new ConflictException("You already have a list for " + year);
 		}
@@ -42,20 +48,25 @@ public class ManageGoalListsUseCase {
 	}
 
 	@Transactional
-	public List<GoalProgress> list(UUID userId) {
-		goals.syncLinkedItems(userId);
-		return goals.findProgress(userId);
+	public List<GoalYearView> list(UUID userId) {
+		calendar.syncLinkedItems(userId);
+		int currentYear = calendar.currentYear(userId);
+		return goals.findProgress(userId).stream()
+				.map(progress -> new GoalYearView(progress, progress.year() < currentYear))
+				.toList();
 	}
 
 	@Transactional
 	public GoalListView get(UUID userId, int year) {
-		goals.syncLinkedItems(userId);
+		calendar.syncLinkedItems(userId);
 		return view(find(userId, year));
 	}
 
 	@Transactional
 	public void delete(UUID userId, int year) {
-		goals.deleteList(find(userId, year).id());
+		GoalList list = find(userId, year);
+		list.requireOpen(calendar.currentYear(userId));
+		goals.deleteList(list.id());
 	}
 
 	private void copyRecurring(GoalList source, GoalList target) {
@@ -93,7 +104,8 @@ public class ManageGoalListsUseCase {
 	}
 
 	private GoalListView view(GoalList list) {
-		return new GoalListView(list, goals.findSections(list.id()), goals.findItemsOfList(list.id()));
+		return new GoalListView(list, list.isClosed(calendar.currentYear(list.userId())), goals.findSections(list.id()),
+				goals.findItemsOfList(list.id()));
 	}
 
 	private GoalList find(UUID userId, int year) {
@@ -101,7 +113,10 @@ public class ManageGoalListsUseCase {
 	}
 
 	/** Sections (with subsections) and items, each sorted by position. */
-	public record GoalListView(GoalList list, List<GoalSection> sections, List<GoalItem> items) {
+	public record GoalListView(GoalList list, boolean closed, List<GoalSection> sections, List<GoalItem> items) {
+	}
+
+	public record GoalYearView(GoalProgress progress, boolean closed) {
 	}
 
 }

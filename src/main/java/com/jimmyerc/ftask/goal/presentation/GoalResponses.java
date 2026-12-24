@@ -1,6 +1,7 @@
 package com.jimmyerc.ftask.goal.presentation;
 
 import com.jimmyerc.ftask.goal.application.ManageGoalListsUseCase.GoalListView;
+import com.jimmyerc.ftask.goal.application.ManageGoalListsUseCase.GoalYearView;
 import com.jimmyerc.ftask.goal.domain.model.GoalItem;
 import com.jimmyerc.ftask.goal.domain.model.GoalSection;
 import java.time.Instant;
@@ -14,12 +15,23 @@ final class GoalResponses {
 	private GoalResponses() {
 	}
 
+	/** A closed year already ended: it is read-only. */
+	record GoalYearResponse(int year, int total, int done, boolean closed) {
+
+		static GoalYearResponse from(GoalYearView view) {
+			return new GoalYearResponse(view.progress().year(), view.progress().total(), view.progress().done(),
+					view.closed());
+		}
+
+	}
+
 	/** "{total} things I want to do in {year}": {@code total} counts the items. */
-	record GoalListResponse(int year, int total, int done, List<GoalSectionResponse> sections) {
+	record GoalListResponse(int year, int total, int done, boolean closed, List<GoalSectionResponse> sections) {
 
 		static GoalListResponse from(GoalListView view) {
 			return new GoalListResponse(view.list().year(), view.items().size(),
-					(int) view.items().stream().filter(GoalItem::isDone).count(), sections(view, null));
+					(int) view.items().stream().filter(GoalItem::isDone).count(), view.closed(),
+					sections(view, null));
 		}
 
 		private static List<GoalSectionResponse> sections(GoalListView view, UUID parentId) {
