@@ -57,12 +57,14 @@ final class GoalResponses {
 
 	}
 
+	/** {@code projectId} or {@code taskId} is set when the item was converted. */
 	record GoalItemResponse(UUID id, UUID sectionId, String title, LocalDate date, boolean recurring, int position,
-			boolean done, Instant doneAt, Instant createdAt) {
+			boolean done, Instant doneAt, Instant createdAt, UUID projectId, UUID taskId) {
 
 		static GoalItemResponse from(GoalItem item) {
 			return new GoalItemResponse(item.getId(), item.getSectionId(), item.getTitle(), item.getDate(),
-					item.isRecurring(), item.getPosition(), item.isDone(), item.getDoneAt(), item.getCreatedAt());
+					item.isRecurring(), item.getPosition(), item.isDone(), item.getDoneAt(), item.getCreatedAt(),
+					item.getProjectId(), item.getTaskId());
 		}
 
 	}

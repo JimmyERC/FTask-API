@@ -24,8 +24,9 @@ final class WeekResponses {
 
 	}
 
+	/** {@code projectId} or {@code taskId} is set when the item was converted. */
 	record WeekItemResponse(UUID id, String title, LocalDate date, WeekCategory category, int position, boolean done,
-			Instant doneAt, Instant createdAt) {
+			Instant doneAt, Instant createdAt, UUID projectId, UUID taskId) {
 
 		static WeekItemResponse from(WeekItem item) {
 			return from(item, item.isDone());
@@ -33,7 +34,8 @@ final class WeekResponses {
 
 		private static WeekItemResponse from(WeekItem item, boolean done) {
 			return new WeekItemResponse(item.getId(), item.getTitle(), item.getDate(), item.getCategory(),
-					item.getPosition(), done, done ? item.getDoneAt() : null, item.getCreatedAt());
+					item.getPosition(), done, done ? item.getDoneAt() : null, item.getCreatedAt(),
+					item.getProjectId(), item.getTaskId());
 		}
 
 	}

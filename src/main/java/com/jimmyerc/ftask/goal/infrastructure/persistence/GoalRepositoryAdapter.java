@@ -80,7 +80,7 @@ class GoalRepositoryAdapter implements GoalRepository {
 	public void saveItems(Collection<GoalItem> changed) {
 		items.saveAll(changed.stream().map(item -> new GoalItemJpaEntity(item.getId(), item.getSectionId(),
 				item.getUserId(), item.getTitle(), item.getDate(), item.isRecurring(), item.getPosition(),
-				item.getCreatedAt(), item.getDoneAt())).toList());
+				item.getCreatedAt(), item.getDoneAt(), item.getProjectId(), item.getTaskId())).toList());
 	}
 
 	@Override
@@ -104,6 +104,12 @@ class GoalRepositoryAdapter implements GoalRepository {
 		items.deleteById(itemId);
 	}
 
+	@Override
+	public void syncLinkedItems(UUID userId) {
+		items.syncWithProjects(userId);
+		items.syncWithTasks(userId);
+	}
+
 	private static GoalList toDomain(GoalListJpaEntity entity) {
 		return new GoalList(entity.getId(), entity.getUserId(), entity.getYear(), entity.getCreatedAt());
 	}
@@ -116,7 +122,7 @@ class GoalRepositoryAdapter implements GoalRepository {
 	private static GoalItem toDomain(GoalItemJpaEntity entity) {
 		return GoalItem.restore(entity.getId(), entity.getSectionId(), entity.getUserId(), entity.getTitle(),
 				entity.getDate(), entity.isRecurring(), entity.getPosition(), entity.getCreatedAt(),
-				entity.getDoneAt());
+				entity.getDoneAt(), entity.getProjectId(), entity.getTaskId());
 	}
 
 }

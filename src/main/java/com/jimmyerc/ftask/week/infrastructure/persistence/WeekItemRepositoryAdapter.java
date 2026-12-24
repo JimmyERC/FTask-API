@@ -49,14 +49,22 @@ class WeekItemRepositoryAdapter implements WeekItemRepository {
 		jpa.deleteDoneBefore(userId, limit);
 	}
 
+	@Override
+	public void syncLinkedItems(UUID userId) {
+		jpa.syncWithProjects(userId);
+		jpa.syncWithTasks(userId);
+	}
+
 	private static WeekItemJpaEntity toEntity(WeekItem item) {
 		return new WeekItemJpaEntity(item.getId(), item.getUserId(), item.getTitle(), item.getDate(),
-				item.getCategory(), item.getPosition(), item.getCreatedAt(), item.getDoneAt());
+				item.getCategory(), item.getPosition(), item.getCreatedAt(), item.getDoneAt(),
+				item.getProjectId(), item.getTaskId());
 	}
 
 	private static WeekItem toDomain(WeekItemJpaEntity entity) {
 		return WeekItem.restore(entity.getId(), entity.getUserId(), entity.getTitle(), entity.getDate(),
-				entity.getCategory(), entity.getPosition(), entity.getCreatedAt(), entity.getDoneAt());
+				entity.getCategory(), entity.getPosition(), entity.getCreatedAt(), entity.getDoneAt(),
+				entity.getProjectId(), entity.getTaskId());
 	}
 
 }

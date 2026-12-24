@@ -6,6 +6,8 @@ import com.jimmyerc.ftask.goal.domain.exception.GoalSectionNotFoundException;
 import com.jimmyerc.ftask.goal.domain.model.GoalItem;
 import com.jimmyerc.ftask.goal.domain.model.GoalSection;
 import com.jimmyerc.ftask.goal.domain.port.GoalRepository;
+import com.jimmyerc.ftask.task.application.CreateWorkFromItemUseCase;
+import com.jimmyerc.ftask.task.application.CreateWorkFromItemUseCase.NewTask;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -19,10 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class ManageGoalItemsUseCase {
 
 	private final GoalRepository goals;
+	private final CreateWorkFromItemUseCase work;
 	private final Clock clock;
 
-	public ManageGoalItemsUseCase(GoalRepository goals, Clock clock) {
+	public ManageGoalItemsUseCase(GoalRepository goals, CreateWorkFromItemUseCase work, Clock clock) {
 		this.goals = goals;
+		this.work = work;
 		this.clock = clock;
 	}
 
@@ -63,6 +67,27 @@ public class ManageGoalItemsUseCase {
 		return item;
 	}
 
+	/** Creates a task in one of the user's projects; the item stays and follows it. */
+	@Transactional
+	public GoalItem convertToTask(UUID userId, UUID itemId, UUID projectId, NewTask task) {
+		GoalItem item = find(userId, itemId);
+		item.requireConvertible();
+		item.followTask(work.createTask(userId, item.getTitle(), task, projectId));
+		goals.saveItems(List.of(item));
+		return item;
+	}
+
+	/** Creates a project with its first tasks; the item stays and follows it. */
+	@Transactional
+	public GoalItem convertToProject(UUID userId, UUID itemId, String name, List<NewTask> firstTasks) {
+		GoalItem item = find(userId, itemId);
+		item.requireConvertible();
+		item.followProject(work.createProject(userId, item.getTitle(), name, firstTasks));
+		goals.saveItems(List.of(item));
+		return item;
+	}
+
+	/** Never deletes the project or task it was converted into. */
 	@Transactional
 	public void delete(UUID userId, UUID itemId) {
 		goals.deleteItem(find(userId, itemId).getId());
@@ -90,6 +115,7 @@ public class ManageGoalItemsUseCase {
 	}
 
 	private GoalItem find(UUID userId, UUID itemId) {
+		goals.syncLinkedItems(userId);
 		return goals.findItem(userId, itemId).orElseThrow(GoalItemNotFoundException::new);
 	}
 

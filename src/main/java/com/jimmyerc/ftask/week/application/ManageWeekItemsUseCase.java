@@ -1,5 +1,7 @@
 package com.jimmyerc.ftask.week.application;
 
+import com.jimmyerc.ftask.task.application.CreateWorkFromItemUseCase;
+import com.jimmyerc.ftask.task.application.CreateWorkFromItemUseCase.NewTask;
 import com.jimmyerc.ftask.user.domain.exception.UserNotFoundException;
 import com.jimmyerc.ftask.user.domain.port.UserRepository;
 import com.jimmyerc.ftask.week.domain.exception.WeekItemNotFoundException;
@@ -22,11 +24,14 @@ public class ManageWeekItemsUseCase {
 
 	private final WeekItemRepository items;
 	private final UserRepository users;
+	private final CreateWorkFromItemUseCase work;
 	private final Clock clock;
 
-	public ManageWeekItemsUseCase(WeekItemRepository items, UserRepository users, Clock clock) {
+	public ManageWeekItemsUseCase(WeekItemRepository items, UserRepository users, CreateWorkFromItemUseCase work,
+			Clock clock) {
 		this.items = items;
 		this.users = users;
+		this.work = work;
 		this.clock = clock;
 	}
 
@@ -36,6 +41,7 @@ public class ManageWeekItemsUseCase {
 	 */
 	@Transactional
 	public WeekView view(UUID userId, boolean previous) {
+		items.syncLinkedItems(userId);
 		Week current = currentWeek(userId);
 		items.deleteDoneBefore(userId, current.previous().start());
 		Week week = previous ? current.previous() : current;
@@ -72,6 +78,25 @@ public class ManageWeekItemsUseCase {
 		return items.save(item);
 	}
 
+	/** Creates a task in one of the user's projects; the item stays and follows it. */
+	@Transactional
+	public WeekItem convertToTask(UUID userId, UUID itemId, UUID projectId, NewTask task) {
+		WeekItem item = find(userId, itemId);
+		item.requireConvertible();
+		item.followTask(work.createTask(userId, item.getTitle(), task, projectId));
+		return items.save(item);
+	}
+
+	/** Creates a project with its first tasks; the item stays and follows it. */
+	@Transactional
+	public WeekItem convertToProject(UUID userId, UUID itemId, String name, List<NewTask> firstTasks) {
+		WeekItem item = find(userId, itemId);
+		item.requireConvertible();
+		item.followProject(work.createProject(userId, item.getTitle(), name, firstTasks));
+		return items.save(item);
+	}
+
+	/** Never deletes the project or task it was converted into. */
 	@Transactional
 	public void delete(UUID userId, UUID itemId) {
 		items.delete(find(userId, itemId).getId());
@@ -92,6 +117,7 @@ public class ManageWeekItemsUseCase {
 	}
 
 	private WeekItem find(UUID userId, UUID itemId) {
+		items.syncLinkedItems(userId);
 		return items.findByIdAndUserId(itemId, userId).orElseThrow(WeekItemNotFoundException::new);
 	}
 

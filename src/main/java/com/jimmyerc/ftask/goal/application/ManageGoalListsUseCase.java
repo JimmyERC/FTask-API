@@ -41,13 +41,15 @@ public class ManageGoalListsUseCase {
 		return view(list);
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public List<GoalProgress> list(UUID userId) {
+		goals.syncLinkedItems(userId);
 		return goals.findProgress(userId);
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public GoalListView get(UUID userId, int year) {
+		goals.syncLinkedItems(userId);
 		return view(find(userId, year));
 	}
 
