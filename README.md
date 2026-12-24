@@ -211,7 +211,7 @@ Each module:
 | Seguridad | Spring Security como OAuth2 Resource Server: JWT HS256, BCrypt |
 | Datos | PostgreSQL 17 (Supabase), Flyway, Hibernate 7 |
 | Archivos | Supabase Storage (fotos de perfil) |
-| Correo | Gmail SMTP en producción; Mailpit en local |
+| Correo | Gmail API (OAuth 2.0, HTTPS) en producción; SMTP con Mailpit en local |
 | Documentación | springdoc-openapi (OpenAPI 3.1 + Swagger UI) |
 | Tests | JUnit 5, AssertJ, MockMvcTester, Testcontainers |
 | Build y despliegue | Maven Wrapper, Docker (multi-stage), GitHub Actions, GHCR, Render |
@@ -296,7 +296,7 @@ supabase stop
 | Perfil | Base de datos y servicios | Cómo se activa |
 |---|---|---|
 | `dev` | Supabase local; correos en Mailpit; Swagger activo | Por defecto, sin configuración |
-| `prod` | Supabase en la nube; correos por Gmail SMTP; Swagger apagado salvo con `SWAGGER_ENABLED=true` | `SPRING_PROFILES_ACTIVE=prod` (la imagen Docker ya lo fija), con las credenciales en variables de entorno |
+| `prod` | Supabase en la nube; correos por la Gmail API; Swagger apagado salvo con `SWAGGER_ENABLED=true` | `SPRING_PROFILES_ACTIVE=prod` (la imagen Docker ya lo fija), con las credenciales en variables de entorno |
 
 Todas las variables de `prod` están documentadas en [.env.example](.env.example). Para ejecutar en local contra Supabase en la nube, rellena el `.env` con los valores reales y arranca con:
 
@@ -334,10 +334,10 @@ El flujo de ramas y las convenciones de commits están en [CONTRIBUTING.md](CONT
 La API se ejecuta en **Render** como contenedor Docker:
 
 - La imagen se construye en dos etapas (JDK para compilar y JRE 25 Alpine para ejecutar) y corre con un usuario sin privilegios.
-- La base de datos y Storage están en **Supabase**, y los correos salen por **Gmail**.
+- La base de datos y Storage están en **Supabase**, y los correos salen de **Gmail** a través de la Gmail API: el plan gratuito de Render bloquea el SMTP saliente.
 - Render vigila `/actuator/health`.
 
-La configuración inicial, que se hace una sola vez, está paso a paso en [docs/DEPLOY.md](docs/DEPLOY.md): Supabase en la nube, Gmail, el paquete en GHCR, el servicio en Render y el *Deploy Hook*. Ahí también se explica cómo probar la imagen en local.
+La configuración inicial, que se hace una sola vez, está paso a paso en [docs/DEPLOY.md](docs/DEPLOY.md): Supabase en la nube, la Gmail API, el paquete en GHCR, el servicio en Render y el *Deploy Hook*. Ahí también se explica cómo probar la imagen en local.
 
 > El plan gratuito de Render duerme el servicio tras unos 15 min sin uso; la primera petición tarda 30–60 s en despertarlo.
 

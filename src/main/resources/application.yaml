@@ -60,6 +60,11 @@ ftask:
       resend-cooldown: 60s
   mail:
     from-name: FTask
+    # smtp (Mailpit in dev) or gmail-api (prod, see application-prod.yaml).
+    transport: smtp
+    gmail:
+      token-uri: https://oauth2.googleapis.com/token
+      api-uri: https://gmail.googleapis.com
   storage:
     supabase:
       bucket: avatars
