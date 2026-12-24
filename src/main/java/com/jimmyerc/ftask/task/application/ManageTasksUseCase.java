@@ -5,6 +5,7 @@ import com.jimmyerc.ftask.project.domain.exception.ProjectNotFoundException;
 import com.jimmyerc.ftask.project.domain.port.ProjectRepository;
 import com.jimmyerc.ftask.task.domain.exception.TaskNotFoundException;
 import com.jimmyerc.ftask.task.domain.model.Task;
+import com.jimmyerc.ftask.task.domain.model.TaskDraft;
 import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import com.jimmyerc.ftask.task.domain.port.TaskRepository;
 import java.time.Clock;
@@ -32,19 +33,30 @@ public class ManageTasksUseCase {
 		this.clock = clock;
 	}
 
-	/**
-	 * The new task goes last. Adding a task to a completed project reopens the project (and restores its tasks).
-	 *
-	 * @param projectId null for a task without a project
-	 */
+	/** @see #createAll */
 	@Transactional
 	public Task create(UUID userId, UUID projectId, String name, String description, int estimatedPomodoros) {
+		return createAll(userId, projectId, List.of(new TaskDraft(name, description, estimatedPomodoros))).getFirst();
+	}
+
+	/**
+	 * The new tasks go last. Adding them to a completed project reopens it (and restores its tasks).
+	 *
+	 * @param projectId null for tasks without a project
+	 */
+	@Transactional
+	public List<Task> createAll(UUID userId, UUID projectId, List<TaskDraft> drafts) {
 		if (projectId != null) {
 			projectStatus.reopenIfCompleted(userId, projectId);
 		}
 		int position = siblings(userId, projectId).stream().mapToInt(task -> task.getPosition() + 1).max().orElse(0);
-		return tasks.save(Task.create(projectId, userId, name, description, estimatedPomodoros, position,
-				clock.instant()));
+		List<Task> created = new ArrayList<>();
+		for (TaskDraft draft : drafts) {
+			created.add(Task.create(projectId, userId, draft.name(), draft.description(), draft.estimatedPomodoros(),
+					position++, clock.instant()));
+		}
+		tasks.saveAll(created);
+		return created;
 	}
 
 	@Transactional(readOnly = true)
