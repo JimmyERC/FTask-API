@@ -16,11 +16,11 @@ interface SpringDataTaskRepository extends JpaRepository<TaskJpaEntity, UUID> {
 	Optional<TaskJpaEntity> findByIdAndUserIdAndDeletedAtIsNull(UUID id, UUID userId);
 
 	@Query("select t from TaskJpaEntity t where t.projectId = :projectId and t.deletedAt is null "
-			+ "and (:status is null or t.status = :status) order by t.createdAt")
+			+ "and (:status is null or t.status = :status) order by t.position, t.createdAt")
 	List<TaskJpaEntity> findActiveByProject(@Param("projectId") UUID projectId, @Param("status") TaskStatus status);
 
 	@Query("select t from TaskJpaEntity t where t.userId = :userId and t.projectId is null and t.deletedAt is null "
-			+ "and (:status is null or t.status = :status) order by t.createdAt")
+			+ "and (:status is null or t.status = :status) order by t.position, t.createdAt")
 	List<TaskJpaEntity> findActiveWithoutProject(@Param("userId") UUID userId, @Param("status") TaskStatus status);
 
 	@Query("select t from TaskJpaEntity t where t.userId = :userId and t.deletedAt is null "

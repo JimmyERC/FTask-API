@@ -9,6 +9,7 @@ import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import com.jimmyerc.ftask.task.domain.port.TaskRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -32,7 +33,7 @@ public class ManageTasksUseCase {
 	}
 
 	/**
-	 * Adding a task to a completed project reopens the project (and restores its tasks).
+	 * The new task goes last. Adding a task to a completed project reopens the project (and restores its tasks).
 	 *
 	 * @param projectId null for a task without a project
 	 */
@@ -41,7 +42,9 @@ public class ManageTasksUseCase {
 		if (projectId != null) {
 			projectStatus.reopenIfCompleted(userId, projectId);
 		}
-		return tasks.save(Task.create(projectId, userId, name, description, estimatedPomodoros, clock.instant()));
+		int position = siblings(userId, projectId).stream().mapToInt(task -> task.getPosition() + 1).max().orElse(0);
+		return tasks.save(Task.create(projectId, userId, name, description, estimatedPomodoros, position,
+				clock.instant()));
 	}
 
 	@Transactional(readOnly = true)
@@ -65,9 +68,10 @@ public class ManageTasksUseCase {
 		return find(userId, taskId);
 	}
 
-	/** Partial update: null fields do not change. */
+	/** Partial update: null fields do not change. The position counts every task of the project, completed or not. */
 	@Transactional
-	public Task update(UUID userId, UUID taskId, String name, String description, Integer estimatedPomodoros) {
+	public Task update(UUID userId, UUID taskId, String name, String description, Integer estimatedPomodoros,
+			Integer position) {
 		Task task = find(userId, taskId);
 		Instant now = clock.instant();
 		if (name != null) {
@@ -79,6 +83,9 @@ public class ManageTasksUseCase {
 		if (estimatedPomodoros != null) {
 			task.estimate(estimatedPomodoros, now);
 		}
+		if (position != null) {
+			move(task, position);
+		}
 		return tasks.save(task);
 	}
 
@@ -87,6 +94,22 @@ public class ManageTasksUseCase {
 		Task task = find(userId, taskId);
 		task.delete(clock.instant());
 		tasks.save(task);
+	}
+
+	/** Renumbers the tasks of the project; a position past the end means last. */
+	private void move(Task task, int position) {
+		List<Task> ordered = new ArrayList<>(siblings(task.getUserId(), task.getProjectId()).stream()
+				.filter(other -> !other.getId().equals(task.getId()))
+				.toList());
+		ordered.add(Math.min(position, ordered.size()), task);
+		for (int i = 0; i < ordered.size(); i++) {
+			ordered.get(i).moveTo(i);
+		}
+		tasks.saveAll(ordered);
+	}
+
+	private List<Task> siblings(UUID userId, UUID projectId) {
+		return projectId == null ? tasks.findAllWithoutProject(userId, null) : tasks.findAllByProjectId(projectId, null);
 	}
 
 	private Task find(UUID userId, UUID taskId) {

@@ -10,20 +10,22 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Deleted tasks are never returned. Lists come in creation order. */
+/** Deleted tasks are never returned. */
 public interface TaskRepository {
 
 	Task save(Task task);
 
+	void saveAll(Collection<Task> tasks);
+
 	Optional<Task> findByIdAndUserId(UUID id, UUID userId);
 
-	/** {@code status} null means every status. */
+	/** In the order of the user; {@code status} null means every status. */
 	List<Task> findAllByProjectId(UUID projectId, TaskStatus status);
 
-	/** Tasks of the user without a project; {@code status} null means every status. */
+	/** Tasks without a project, in the order of the user; {@code status} null means every status. */
 	List<Task> findAllWithoutProject(UUID userId, TaskStatus status);
 
-	/** Every task of the user, with or without a project; {@code status} null means every status. */
+	/** Every task of the user, with or without a project, in creation order; {@code status} null means every status. */
 	List<Task> findAllByUserId(UUID userId, TaskStatus status);
 
 	void deleteAllByProjectId(UUID projectId, Instant now);
