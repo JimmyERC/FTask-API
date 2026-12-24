@@ -39,6 +39,12 @@ public class GoalItem {
 				position, now, null);
 	}
 
+	/** The same item {@code years} later, pending again (29 February becomes 28 February). */
+	public GoalItem repeatIn(UUID sectionId, int years, Instant now) {
+		return new GoalItem(UUID.randomUUID(), sectionId, userId, title, date == null ? null : date.plusYears(years),
+				recurring, position, now, null);
+	}
+
 	public static GoalItem restore(UUID id, UUID sectionId, UUID userId, String title, LocalDate date,
 			boolean recurring, int position, Instant createdAt, Instant doneAt) {
 		return new GoalItem(id, sectionId, userId, title, date, recurring, position, createdAt, doneAt);

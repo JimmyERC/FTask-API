@@ -48,7 +48,7 @@ class GoalController {
 		this.items = items;
 	}
 
-	@Operation(summary = "Create the list of a year")
+	@Operation(summary = "Create the list of a year, with the recurring items of the previous one")
 	@PostMapping("/goal-lists")
 	ResponseEntity<GoalListResponse> createList(@CurrentUserId UUID userId,
 			@Valid @RequestBody CreateGoalListRequest request) {

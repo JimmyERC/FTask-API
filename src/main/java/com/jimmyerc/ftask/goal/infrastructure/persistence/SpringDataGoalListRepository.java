@@ -12,6 +12,8 @@ interface SpringDataGoalListRepository extends JpaRepository<GoalListJpaEntity, 
 
 	Optional<GoalListJpaEntity> findByUserIdAndYear(UUID userId, int year);
 
+	Optional<GoalListJpaEntity> findFirstByUserIdAndYearLessThanOrderByYearDesc(UUID userId, int year);
+
 	@Query("select new com.jimmyerc.ftask.goal.domain.model.GoalProgress(l.year, "
 			+ "cast(count(i.id) as integer), cast(count(i.doneAt) as integer)) from GoalListJpaEntity l "
 			+ "left join GoalSectionJpaEntity s on s.listId = l.id "
