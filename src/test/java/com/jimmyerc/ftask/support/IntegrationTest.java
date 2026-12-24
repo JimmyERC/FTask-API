@@ -36,11 +36,15 @@ public abstract class IntegrationTest {
 	@Autowired
 	protected InMemoryProfilePictureStorage storage;
 
+	@Autowired
+	protected TestClock clock;
+
 	@BeforeEach
 	void resetState() {
 		jdbc.execute("TRUNCATE TABLE users CASCADE");
 		emails.clear();
 		storage.clear();
+		clock.reset();
 	}
 
 	protected MvcTestResult post(String uri, String json) {

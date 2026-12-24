@@ -2,6 +2,7 @@ package com.jimmyerc.ftask.goal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 class RecurringGoalsTest extends GoalApiTest {
@@ -49,6 +50,7 @@ class RecurringGoalsTest extends GoalApiTest {
 
 	@Test
 	void copiesFromTheLatestEarlierYearOnly() {
+		clock.stopAt(Instant.parse("2024-06-01T12:00:00Z"));
 		createYear(2024);
 		recurring(section(2024, "Vieja"), "De 2024", null);
 		createYear(2026);

@@ -1,18 +1,30 @@
 package com.jimmyerc.ftask.goal;
 
 import com.jimmyerc.ftask.support.IntegrationTest;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** Requests shared by the goal tests. */
+/** Requests shared by the goal tests, which happen on 24 December 2026. */
 abstract class GoalApiTest extends IntegrationTest {
+
+	private static final Instant TODAY = Instant.parse("2026-12-24T12:00:00Z");
 
 	protected String token;
 
 	@BeforeEach
 	void signIn() {
 		token = accessTokenOf("jimmy@example.com");
+	}
+
+	/** Tokens are checked against the real time, so they are issued with it. */
+	@Override
+	protected String accessTokenOf(String email) {
+		clock.reset();
+		String accessToken = super.accessTokenOf(email);
+		clock.stopAt(TODAY);
+		return accessToken;
 	}
 
 	protected String section(int year, String name) {
