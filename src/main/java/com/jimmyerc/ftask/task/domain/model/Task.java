@@ -11,6 +11,7 @@ import lombok.Getter;
 public class Task {
 
 	private final UUID id;
+	/** Null when the task does not belong to any project. */
 	private final UUID projectId;
 	private final UUID userId;
 	private String name;
@@ -18,6 +19,8 @@ public class Task {
 	private int estimatedPomodoros;
 	private int completedPomodoros;
 	private TaskStatus status;
+	/** Order inside its project, or among the tasks without a project. */
+	private int position;
 	private final Instant createdAt;
 	private Instant updatedAt;
 	private Instant completedAt;
@@ -26,16 +29,17 @@ public class Task {
 	private Instant deletedAt;
 
 	private Task(UUID id, UUID projectId, UUID userId, String name, String description, int estimatedPomodoros,
-			int completedPomodoros, TaskStatus status, Instant createdAt, Instant updatedAt, Instant completedAt,
-			TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
+			int completedPomodoros, TaskStatus status, int position, Instant createdAt, Instant updatedAt,
+			Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
 		this.id = Objects.requireNonNull(id);
-		this.projectId = Objects.requireNonNull(projectId);
+		this.projectId = projectId;
 		this.userId = Objects.requireNonNull(userId);
 		this.name = Objects.requireNonNull(name);
 		this.description = description;
 		this.estimatedPomodoros = estimatedPomodoros;
 		this.completedPomodoros = completedPomodoros;
 		this.status = Objects.requireNonNull(status);
+		this.position = position;
 		this.createdAt = Objects.requireNonNull(createdAt);
 		this.updatedAt = Objects.requireNonNull(updatedAt);
 		this.completedAt = completedAt;
@@ -45,17 +49,17 @@ public class Task {
 
 	/** A new task starts as {@code PENDING} with no Pomodoros done. */
 	public static Task create(UUID projectId, UUID userId, String name, String description, int estimatedPomodoros,
-			Instant now) {
+			int position, Instant now) {
 		requirePositive(estimatedPomodoros);
 		return new Task(UUID.randomUUID(), projectId, userId, name.trim(), blankToNull(description),
-				estimatedPomodoros, 0, TaskStatus.PENDING, now, now, null, null, null);
+				estimatedPomodoros, 0, TaskStatus.PENDING, position, now, now, null, null, null);
 	}
 
 	public static Task restore(UUID id, UUID projectId, UUID userId, String name, String description,
-			int estimatedPomodoros, int completedPomodoros, TaskStatus status, Instant createdAt, Instant updatedAt,
-			Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
+			int estimatedPomodoros, int completedPomodoros, TaskStatus status, int position, Instant createdAt,
+			Instant updatedAt, Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
 		return new Task(id, projectId, userId, name, description, estimatedPomodoros, completedPomodoros, status,
-				createdAt, updatedAt, completedAt, statusBeforeProjectCompletion, deletedAt);
+				position, createdAt, updatedAt, completedAt, statusBeforeProjectCompletion, deletedAt);
 	}
 
 	public void rename(String name, Instant now) {
@@ -73,6 +77,14 @@ public class Task {
 		requirePositive(estimatedPomodoros);
 		this.estimatedPomodoros = estimatedPomodoros;
 		updatedAt = now;
+	}
+
+	public void moveTo(int position) {
+		this.position = position;
+	}
+
+	public boolean hasProject() {
+		return projectId != null;
 	}
 
 	public boolean hasPomodoros() {

@@ -78,7 +78,7 @@ public class ManageWeekItemsUseCase {
 		return items.save(item);
 	}
 
-	/** Creates a task in one of the user's projects; the item stays and follows it. */
+	/** Creates a task, in one of the user's projects or in none; the item stays and follows it. */
 	@Transactional
 	public WeekItem convertToTask(UUID userId, UUID itemId, UUID projectId, NewTask task) {
 		WeekItem item = find(userId, itemId);

@@ -48,6 +48,9 @@ public class ChangeTaskStatusUseCase {
 		task.reopen(clock.instant());
 		tasks.save(task);
 		events.publishEvent(new TaskCompletionChangedEvent(userId));
+		if (!task.hasProject()) {
+			return task;
+		}
 		if (task.getStatus() == TaskStatus.IN_PROGRESS) {
 			projectStatus.taskStarted(userId, task.getProjectId());
 		} else {

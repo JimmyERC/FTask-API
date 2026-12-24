@@ -24,7 +24,7 @@ class TaskJpaEntity {
 	@Id
 	private UUID id;
 
-	@Column(name = "project_id", nullable = false, updatable = false)
+	@Column(name = "project_id", updatable = false)
 	private UUID projectId;
 
 	@Column(name = "user_id", nullable = false, updatable = false)
@@ -44,6 +44,9 @@ class TaskJpaEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private TaskStatus status;
+
+	@Column(nullable = false)
+	private int position;
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;

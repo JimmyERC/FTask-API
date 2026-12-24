@@ -73,7 +73,7 @@ public class ManageGoalItemsUseCase {
 		return item;
 	}
 
-	/** Creates a task in one of the user's projects; the item stays and follows it. */
+	/** Creates a task, in one of the user's projects or in none; the item stays and follows it. */
 	@Transactional
 	public GoalItem convertToTask(UUID userId, UUID itemId, UUID projectId, NewTask task) {
 		GoalItem item = find(userId, itemId);
