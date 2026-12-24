@@ -23,8 +23,9 @@ public final class ConversionRequests {
 	private ConversionRequests() {
 	}
 
+	/** Without {@code projectId}, the task has no project. */
 	public record ConvertToTaskRequest(
-			@NotNull UUID projectId,
+			UUID projectId,
 			@Size(min = 1, max = TaskRequests.NAME_MAX) @Pattern(regexp = NOT_BLANK, message = NOT_BLANK_MESSAGE)
 			String name,
 			@NotNull @Min(1) @Max(TaskRequests.ESTIMATE_MAX) Integer estimatedPomodoros) {
