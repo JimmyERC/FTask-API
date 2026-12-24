@@ -1,12 +1,17 @@
 package com.jimmyerc.ftask.task.infrastructure.persistence;
 
+import com.jimmyerc.ftask.project.domain.model.ProjectPomodoros;
 import com.jimmyerc.ftask.task.domain.model.Task;
 import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import com.jimmyerc.ftask.task.domain.port.TaskRepository;
+import com.jimmyerc.ftask.task.infrastructure.persistence.SpringDataTaskRepository.PomodoroSum;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -49,6 +54,12 @@ class TaskRepositoryAdapter implements TaskRepository {
 	@Override
 	public boolean anyWithPomodoros(UUID projectId) {
 		return jpa.existsByProjectIdAndDeletedAtIsNullAndCompletedPomodorosGreaterThan(projectId, 0);
+	}
+
+	@Override
+	public Map<UUID, ProjectPomodoros> sumPomodoros(Collection<UUID> projectIds) {
+		return jpa.sumPomodoros(projectIds).stream().collect(Collectors.toMap(PomodoroSum::getProjectId,
+				sum -> new ProjectPomodoros((int) sum.getEstimated(), (int) sum.getCompleted())));
 	}
 
 	private static Task toDomain(TaskJpaEntity entity) {

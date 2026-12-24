@@ -2,6 +2,7 @@ package com.jimmyerc.ftask.task.infrastructure.persistence;
 
 import com.jimmyerc.ftask.task.domain.model.TaskStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,6 +24,21 @@ interface SpringDataTaskRepository extends JpaRepository<TaskJpaEntity, UUID> {
 	List<TaskJpaEntity> findActiveByUser(@Param("userId") UUID userId, @Param("status") TaskStatus status);
 
 	boolean existsByProjectIdAndDeletedAtIsNullAndCompletedPomodorosGreaterThan(UUID projectId, int pomodoros);
+
+	@Query("select t.projectId as projectId, sum(t.estimatedPomodoros) as estimated, "
+			+ "sum(t.completedPomodoros) as completed from TaskJpaEntity t "
+			+ "where t.projectId in :projectIds and t.deletedAt is null group by t.projectId")
+	List<PomodoroSum> sumPomodoros(@Param("projectIds") Collection<UUID> projectIds);
+
+	interface PomodoroSum {
+
+		UUID getProjectId();
+
+		long getEstimated();
+
+		long getCompleted();
+
+	}
 
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("update TaskJpaEntity t set t.deletedAt = :now, t.updatedAt = :now "

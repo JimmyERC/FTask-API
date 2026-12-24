@@ -3,11 +3,15 @@ package com.jimmyerc.ftask.project.application;
 import com.jimmyerc.ftask.project.domain.event.ProjectDeletedEvent;
 import com.jimmyerc.ftask.project.domain.exception.ProjectNotFoundException;
 import com.jimmyerc.ftask.project.domain.model.Project;
+import com.jimmyerc.ftask.project.domain.model.ProjectPomodoros;
 import com.jimmyerc.ftask.project.domain.model.ProjectStatus;
+import com.jimmyerc.ftask.project.domain.port.ProjectProgress;
 import com.jimmyerc.ftask.project.domain.port.ProjectRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -18,11 +22,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class ManageProjectsUseCase {
 
 	private final ProjectRepository projects;
+	private final ProjectProgress progress;
 	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
-	public ManageProjectsUseCase(ProjectRepository projects, ApplicationEventPublisher events, Clock clock) {
+	public ManageProjectsUseCase(ProjectRepository projects, ProjectProgress progress,
+			ApplicationEventPublisher events, Clock clock) {
 		this.projects = projects;
+		this.progress = progress;
 		this.events = events;
 		this.clock = clock;
 	}
@@ -40,6 +47,12 @@ public class ManageProjectsUseCase {
 	@Transactional(readOnly = true)
 	public Project get(UUID userId, UUID projectId) {
 		return find(userId, projectId);
+	}
+
+	/** Projects without tasks are left out. */
+	@Transactional(readOnly = true)
+	public Map<UUID, ProjectPomodoros> pomodorosOf(Collection<UUID> projectIds) {
+		return progress.pomodorosOf(projectIds);
 	}
 
 	/** Partial update: null fields do not change. */
