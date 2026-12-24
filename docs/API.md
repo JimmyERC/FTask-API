@@ -10,6 +10,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Usuario y perfil](#usuario-y-perfil)
 - [Proyectos](#proyectos)
 - [Tareas](#tareas)
+- [Tareas de la semana](#tareas-de-la-semana)
 - [Configuración Pomodoro](#configuración-pomodoro)
 - [Sesiones Pomodoro](#sesiones-pomodoro)
 - [Métricas](#métricas)
@@ -33,6 +34,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 | `refreshToken` | `refreshToken` de la respuesta de login (dura 30 días; cambia en cada refresh) |
 | `projectId` | `id` de un proyecto creado |
 | `taskId` | `id` de una tarea creada |
+| `weekItemId` | `id` de una tarea de la semana |
 
 Los endpoints protegidos necesitan el header:
 
@@ -536,6 +538,97 @@ Efectos sobre el proyecto:
 
 **Qué validar**
 - [ ] Después, `GET /tasks/{{taskId}}` → `404` y no aparece en las listas.
+
+---
+
+## Tareas de la semana
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`. Son tareas sin Pomodoros y no pertenecen a ningún proyecto.
+
+La semana va del lunes al **domingo a medianoche**, en tu zona horaria. En ese momento, lo marcado sale de la semana (se puede ver en la anterior y se borra una semana después) y lo no marcado sigue como estaba.
+
+### Ver la semana
+
+`GET {{baseUrl}}/api/v1/week/items`
+
+`GET {{baseUrl}}/api/v1/week/items?week=PREVIOUS`
+
+`week` admite `CURRENT` (por defecto) y `PREVIOUS`, que muestra la semana anterior tal y como acabó: lo que se marcó y lo que quedó pendiente.
+
+**Respuesta `200`:**
+
+```json
+{
+  "from": "2026-12-21",
+  "to": "2026-12-27",
+  "items": [
+    {
+      "id": "0d6f3f0e-6a0c-4d0e-9d1e-6b1f2f3a4b5c",
+      "title": "Estudiar las presentaciones 1, 2 y 3 de POO",
+      "date": "2026-12-23",
+      "category": "ESSENTIAL",
+      "position": 0,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-21T15:04:09.357Z"
+    }
+  ]
+}
+```
+
+**Qué validar**
+- [ ] Las tareas salen por grupo y, dentro de cada uno, en tu orden.
+- [ ] `?week=PREVIOUS` → la semana pasada. `?week=NEXT` → `400`.
+
+### Añadir una tarea a la semana
+
+`POST {{baseUrl}}/api/v1/week/items`
+
+```json
+{
+  "title": "Estudiar las presentaciones 1, 2 y 3 de POO",
+  "date": "2026-12-23",
+  "category": "ESSENTIAL"
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `title` | Obligatorio, hasta 200 caracteres. |
+| `date` | Opcional, `yyyy-MM-dd`. |
+| `category` | Opcional: `GENERAL` (por defecto), `ESSENTIAL` o `NOT_ESSENTIAL`. |
+
+**Respuesta `201`** con la tarea, que se añade al final de su grupo.
+
+### Editar, clasificar, ordenar o marcar
+
+`PATCH {{baseUrl}}/api/v1/week/items/{{weekItemId}}`
+
+Todos los campos son opcionales:
+
+```json
+{
+  "title": "Estudiar las presentaciones 1 y 2 de POO",
+  "date": "",
+  "category": "NOT_ESSENTIAL",
+  "position": 0,
+  "done": true
+}
+```
+
+- `date` vacía quita la fecha.
+- `position` empieza en `0` y coloca la tarea en ese lugar de su grupo; las demás se recolocan. Un número mayor que el total la deja al final.
+- Al cambiar `category` sin `position`, va al final del grupo nuevo.
+
+**Qué validar**
+- [ ] Con `position: 0` pasa a ser la primera de su grupo.
+- [ ] `done: true` rellena `doneAt`; `done: false` lo vacía.
+- [ ] `position: -1`, un título vacío o una fecha imposible (`2026-02-31`) → `400`.
+- [ ] La tarea de otro usuario → `404`.
+
+### Borrar una tarea de la semana
+
+`DELETE {{baseUrl}}/api/v1/week/items/{{weekItemId}}` → `204`
 
 ---
 

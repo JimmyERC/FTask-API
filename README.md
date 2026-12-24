@@ -30,7 +30,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - **Reglas de negocio con memoria:** al reabrir un proyecto completado, cada tarea vuelve exactamente al estado que tenía antes.
 - **Métricas en la zona horaria del usuario:** "hoy" y "esta semana" significan lo mismo para quien vive en El Salvador que para quien vive en Tokio, cambios de horario incluidos.
 - **Errores homogéneos** con [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) en toda la API.
-- **Tests contra PostgreSQL real** con Testcontainers (135 tests), ejecutados en cada Pull Request.
+- **Tests contra PostgreSQL real** con Testcontainers (más de 150 tests), ejecutados en cada Pull Request.
 - **Entrega continua:** cada merge en `main` se prueba, se publica como imagen Docker en GHCR y se despliega en Render.
 
 ---
@@ -62,6 +62,12 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Al **reabrirlas** vuelven a `IN_PROGRESS` si tienen Pomodoros (y eso reabre su proyecto) o a `PENDING` si no.
 - Crear o reabrir una tarea en un proyecto completado reabre el proyecto.
 - Eliminación lógica.
+
+### Tareas de la semana
+- Una lista sencilla para la semana, sin Pomodoros ni proyecto: título, fecha opcional y si está marcada.
+- Se clasifican en **general** (sin clasificar), **esencial** y **no esencial**, en el orden que elija el usuario.
+- La semana acaba el **domingo a medianoche**, en la zona horaria del usuario: lo marcado sale de la lista y lo no marcado sigue para la siguiente.
+- Se puede consultar la **semana anterior** tal y como acabó. Lo marcado se borra una semana después.
 
 ### Pomodoro
 - **El cronómetro vive en el frontend.** La API recibe cada sesión de concentración ya terminada (`startedAt`, `endedAt`, `status`).
@@ -146,6 +152,11 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/tasks/{id}/complete` | Completar la tarea |
 | `POST` | `/tasks/{id}/reopen` | Reabrir la tarea |
 | `DELETE` | `/tasks/{id}` | Eliminar la tarea |
+| **Semana** | | |
+| `GET` | `/week/items?week=` | Ver mi semana, o la anterior con `PREVIOUS` |
+| `POST` | `/week/items` | Añadir una tarea a la semana |
+| `PATCH` | `/week/items/{id}` | Editar, clasificar, ordenar o marcar |
+| `DELETE` | `/week/items/{id}` | Borrar una tarea de la semana |
 | **Pomodoro** | | |
 | `GET` | `/pomodoro/settings` | Ver mi configuración |
 | `PATCH` | `/pomodoro/settings` | Cambiar mi configuración (parcial) |
@@ -166,6 +177,7 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 | **User** | email, username, passwordHash, profilePicturePath, emailVerified, timezone, createdAt, updatedAt |
 | **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
 | **Task** | project, user, name, description, estimatedPomodoros, completedPomodoros, status, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
+| **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt |
 | **PomodoroSession** | user, task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`), createdAt |
 | **PomodoroSettings** | user, focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, autoStartBreaks, autoStartFocus |
 | **OtpCode** | user, codeHash, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, attempts, used |
@@ -187,6 +199,7 @@ com.jimmyerc.ftask
 ├── auth        // Email verification, OTP, login, refresh tokens
 ├── project     // Projects and their status
 ├── task        // Tasks and their status (depends on project)
+├── week        // To-dos of the week, without Pomodoros
 ├── pomodoro    // Settings and focus sessions
 └── metrics     // Period metrics and finish estimation (read-only)
 
@@ -352,7 +365,8 @@ La configuración inicial, que se hace una sola vez, está paso a paso en [docs/
 - [x] Métricas y estimación de finalización
 - [x] Documentación de la API (OpenAPI / Swagger)
 - [x] CI con GitHub Actions
-- [ ] Despliegue en Render (el pipeline está listo; falta crear el servicio, ver [docs/DEPLOY.md](docs/DEPLOY.md))
+- [x] Despliegue en Render
+- [x] Tareas de la semana
 - [ ] Frontend en Angular (repositorio aparte)
 
 ---
