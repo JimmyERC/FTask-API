@@ -103,6 +103,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 ### Métricas
 - Por período: **hoy**, **esta semana** (de lunes a domingo), **este mes** y **este año**, calculados en la zona horaria del usuario.
 - Pomodoros completados.
+- Tiempo de concentración y Pomodoros **por día**, o por mes en la vista del año.
 - Tiempo total de concentración, incluidas las sesiones interrumpidas.
 - Tareas completadas y proyectos completados en el período (si se reabren, dejan de contar).
 - Proyectos en proceso en este momento.
@@ -191,6 +192,7 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `GET` | `/tasks/{id}/sessions` | Ver las sesiones de una tarea |
 | **Métricas** | | |
 | `GET` | `/metrics?period=` | Métricas de `TODAY`, `WEEK`, `MONTH` o `YEAR` |
+| `GET` | `/metrics/timeline?period=` | Tiempo de concentración y Pomodoros por día (por mes con `YEAR`) |
 | `GET` | `/metrics/estimation?projectId=` | Estimación de finalización (global o de un proyecto) |
 
 Además, `GET /actuator/health` (sin prefijo y público) indica si la API está en marcha.
