@@ -73,6 +73,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - "X cosas que quiero hacer en X año": una lista por año, con el total y el progreso calculados a partir de sus elementos.
 - Se organizan en secciones con nombre e icono, y un nivel de subsecciones.
 - Cada elemento tiene título, fecha opcional y marca. El orden de secciones y elementos lo elige el usuario.
+- Los elementos **repetitivos** (p. ej. los regalos de cumpleaños) pasan solos, con su sección, a la lista del año siguiente al crearla.
 
 ### Pomodoro
 - **El cronómetro vive en el frontend.** La API recibe cada sesión de concentración ya terminada (`startedAt`, `endedAt`, `status`).

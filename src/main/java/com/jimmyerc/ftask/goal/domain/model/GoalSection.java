@@ -43,6 +43,11 @@ public class GoalSection {
 		return new GoalSection(UUID.randomUUID(), listId, userId, id, name.trim(), blankToNull(icon), position, now);
 	}
 
+	/** The same section in another list. {@code parentId} is the copy of its parent, if it has one. */
+	public GoalSection copyTo(GoalList list, UUID parentId, Instant now) {
+		return new GoalSection(UUID.randomUUID(), list.id(), userId, parentId, name, icon, position, now);
+	}
+
 	public static GoalSection restore(UUID id, UUID listId, UUID userId, UUID parentId, String name, String icon,
 			int position, Instant createdAt) {
 		return new GoalSection(id, listId, userId, parentId, name, icon, position, createdAt);

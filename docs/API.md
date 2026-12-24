@@ -651,7 +651,13 @@ Hay una lista por año, con secciones (y un nivel de subsecciones) que contienen
 
 `year` es obligatorio, de 2000 a 2100. **Respuesta `201`** con la lista (mismo formato que "Ver la lista de un año").
 
+Si tienes una lista de un año anterior, la nueva empieza con sus elementos **repetitivos** (`recurring: true`), tomados de la más reciente:
+- se copian solo las secciones y subsecciones que tengan alguno;
+- los elementos llegan sin marcar, siguen siendo repetitivos y su fecha pasa al año nuevo (el 29 de febrero, al 28 si no es bisiesto);
+- la lista anterior no cambia. Lo que marques como repetitivo después de crear la nueva ya no se copia.
+
 **Qué validar**
+- [ ] Con "Regalos" repetitivos en 2027, crear 2028 trae esa sección con las fechas de 2028.
 - [ ] Repetir un año → `409`.
 - [ ] Sin `year` o con `1999` → `400`.
 

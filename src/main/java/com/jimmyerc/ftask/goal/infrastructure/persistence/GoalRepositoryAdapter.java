@@ -38,6 +38,12 @@ class GoalRepositoryAdapter implements GoalRepository {
 	}
 
 	@Override
+	public Optional<GoalList> findLatestListBefore(UUID userId, int year) {
+		return lists.findFirstByUserIdAndYearLessThanOrderByYearDesc(userId, year)
+				.map(GoalRepositoryAdapter::toDomain);
+	}
+
+	@Override
 	public List<GoalProgress> findProgress(UUID userId) {
 		return lists.findProgress(userId);
 	}

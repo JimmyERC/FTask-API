@@ -16,6 +16,9 @@ public interface GoalRepository {
 
 	Optional<GoalList> findList(UUID userId, int year);
 
+	/** The most recent list of a year before {@code year}. */
+	Optional<GoalList> findLatestListBefore(UUID userId, int year);
+
 	/** Every list of the user, latest year first. */
 	List<GoalProgress> findProgress(UUID userId);
 
