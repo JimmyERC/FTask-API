@@ -2,6 +2,7 @@ package com.jimmyerc.ftask.goal.application;
 
 import com.jimmyerc.ftask.shared.domain.exception.InvalidRequestException;
 import com.jimmyerc.ftask.goal.domain.exception.GoalItemNotFoundException;
+import com.jimmyerc.ftask.goal.domain.exception.GoalListNotFoundException;
 import com.jimmyerc.ftask.goal.domain.exception.GoalSectionNotFoundException;
 import com.jimmyerc.ftask.goal.domain.model.GoalItem;
 import com.jimmyerc.ftask.goal.domain.model.GoalSection;
@@ -17,16 +18,20 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Only in lists that are still open. */
 @Service
 public class ManageGoalItemsUseCase {
 
 	private final GoalRepository goals;
 	private final CreateWorkFromItemUseCase work;
+	private final GoalCalendar calendar;
 	private final Clock clock;
 
-	public ManageGoalItemsUseCase(GoalRepository goals, CreateWorkFromItemUseCase work, Clock clock) {
+	public ManageGoalItemsUseCase(GoalRepository goals, CreateWorkFromItemUseCase work, GoalCalendar calendar,
+			Clock clock) {
 		this.goals = goals;
 		this.work = work;
+		this.calendar = calendar;
 		this.clock = clock;
 	}
 
@@ -34,6 +39,7 @@ public class ManageGoalItemsUseCase {
 	@Transactional
 	public GoalItem create(UUID userId, UUID sectionId, String title, LocalDate date, boolean recurring) {
 		GoalSection section = findSection(userId, sectionId);
+		requireOpen(section);
 		int position = goals.findItems(sectionId).stream()
 				.mapToInt(item -> item.getPosition() + 1)
 				.max().orElse(0);
@@ -115,8 +121,15 @@ public class ManageGoalItemsUseCase {
 	}
 
 	private GoalItem find(UUID userId, UUID itemId) {
-		goals.syncLinkedItems(userId);
-		return goals.findItem(userId, itemId).orElseThrow(GoalItemNotFoundException::new);
+		calendar.syncLinkedItems(userId);
+		GoalItem item = goals.findItem(userId, itemId).orElseThrow(GoalItemNotFoundException::new);
+		requireOpen(findSection(userId, item.getSectionId()));
+		return item;
+	}
+
+	private void requireOpen(GoalSection section) {
+		goals.findList(section.getListId()).orElseThrow(GoalListNotFoundException::new)
+				.requireOpen(calendar.currentYear(section.getUserId()));
 	}
 
 	/** @param date null: no change; empty: remove it */

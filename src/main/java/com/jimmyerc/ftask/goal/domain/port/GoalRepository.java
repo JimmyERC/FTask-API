@@ -16,6 +16,8 @@ public interface GoalRepository {
 
 	Optional<GoalList> findList(UUID userId, int year);
 
+	Optional<GoalList> findList(UUID listId);
+
 	/** The most recent list of a year before {@code year}. */
 	Optional<GoalList> findLatestListBefore(UUID userId, int year);
 
@@ -47,8 +49,9 @@ public interface GoalRepository {
 
 	/**
 	 * Brings the converted items of the user up to date: done when their project or task is completed,
-	 * and plain items again if it was deleted.
+	 * and plain items again if it was deleted. In the years before {@code currentYear} what was done
+	 * does not change any more.
 	 */
-	void syncLinkedItems(UUID userId);
+	void syncLinkedItems(UUID userId, int currentYear);
 
 }

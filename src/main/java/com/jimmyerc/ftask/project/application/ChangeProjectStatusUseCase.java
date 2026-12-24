@@ -39,7 +39,7 @@ public class ChangeProjectStatusUseCase {
 		Project project = find(userId, projectId);
 		project.complete(clock.instant());
 		projects.save(project);
-		events.publishEvent(new ProjectCompletedEvent(projectId));
+		events.publishEvent(new ProjectCompletedEvent(projectId, userId));
 		return project;
 	}
 
@@ -73,7 +73,7 @@ public class ChangeProjectStatusUseCase {
 	private Project reopen(Project project) {
 		project.reopen(progress.hasRegisteredPomodoros(project.getId()), clock.instant());
 		projects.save(project);
-		events.publishEvent(new ProjectReopenedEvent(project.getId()));
+		events.publishEvent(new ProjectReopenedEvent(project.getId(), project.getUserId()));
 		return project;
 	}
 
