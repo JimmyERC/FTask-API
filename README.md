@@ -91,6 +91,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - **El cronómetro vive en el frontend.** La API recibe cada sesión de concentración ya terminada (`startedAt`, `endedAt`, `status`).
 - Una sesión `COMPLETED` suma un Pomodoro a la tarea. Una `INTERRUPTED` no lo suma, pero guarda su duración real para las métricas de tiempo.
 - También se pueden registrar sesiones en tareas completadas: siguen `COMPLETED` y suman Pomodoros (útil cuando la estimación se quedó corta).
+- Si la misma sesión llega dos veces, por un reintento del frontend, se cuenta una sola.
 - Los descansos no se registran; solo cuentan para la estimación de finalización.
 - Configuración por usuario:
 

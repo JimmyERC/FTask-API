@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jimmyerc.ftask.support.IntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -78,6 +80,37 @@ class PomodoroSessionTest extends IntegrationTest {
 					assertThat(body).extractingPath("$.task.status").isEqualTo("COMPLETED");
 					assertThat(body).extractingPath("$.task.completedPomodoros").isEqualTo(1);
 				});
+	}
+
+	@Test
+	void aSessionSentAgainCountsOnce() {
+		String taskId = createTask(3);
+		Instant end = Instant.now();
+		Instant start = end.minus(Duration.ofMinutes(25));
+		String sessionId = json(record(taskId, start, end, "COMPLETED"), "$.session.id");
+
+		assertThat(record(taskId, start, end, "COMPLETED")).hasStatus(HttpStatus.CREATED)
+				.bodyJson().satisfies(body -> {
+					assertThat(body).extractingPath("$.session.id").isEqualTo(sessionId);
+					assertThat(body).extractingPath("$.task.completedPomodoros").isEqualTo(1);
+				});
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM pomodoro_sessions", Integer.class)).isEqualTo(1);
+	}
+
+	@Test
+	void copiesOfASessionSentAtOnceCountOnce() {
+		String taskId = createTask(3);
+		Instant end = Instant.now();
+		Instant start = end.minus(Duration.ofMinutes(25));
+
+		try (ExecutorService senders = Executors.newFixedThreadPool(4)) {
+			for (int i = 0; i < 4; i++) {
+				senders.submit(() -> record(taskId, start, end, "COMPLETED"));
+			}
+		}
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM pomodoro_sessions", Integer.class)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT completed_pomodoros FROM tasks", Integer.class)).isEqualTo(1);
 	}
 
 	@Test

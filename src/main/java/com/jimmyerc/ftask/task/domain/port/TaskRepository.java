@@ -19,6 +19,9 @@ public interface TaskRepository {
 
 	Optional<Task> findByIdAndUserId(UUID id, UUID userId);
 
+	/** Until the transaction ends, nobody else can change the task. */
+	Optional<Task> findByIdAndUserIdForUpdate(UUID id, UUID userId);
+
 	/** In the order of the user; {@code status} null means every status. */
 	List<Task> findAllByProjectId(UUID projectId, TaskStatus status);
 
