@@ -1090,6 +1090,7 @@ Efectos:
 - Cada sesión `COMPLETED` suma 1 a `completedPomodoros`, aunque se pase de la estimación.
 - Con `autoCompleteTasks` activado, al alcanzar `estimatedPomodoros` la tarea pasa a `COMPLETED`.
 - Las tareas ya completadas también aceptan sesiones: siguen `COMPLETED` y suman Pomodoros.
+- Reenviar la misma sesión (misma tarea, `startedAt`, `endedAt` y `status`) devuelve `201` con la ya registrada y no suma nada. Así el frontend puede reintentar si se pierde la respuesta.
 
 **Errores**
 - `400`: falta algún campo, `status` no válido, `endedAt` no es posterior a `startedAt`, `endedAt` en el futuro (se toleran 2 min de diferencia de reloj) o la sesión dura más de 24 h.
@@ -1101,6 +1102,7 @@ Efectos:
 - [ ] Con `autoCompleteTasks: true` y estimación 2, la segunda sesión completada deja la tarea en `COMPLETED`.
 - [ ] Con `autoCompleteTasks: false`, la tarea sigue `IN_PROGRESS` aunque supere la estimación.
 - [ ] Registrar en una tarea completada → `201`, sigue `COMPLETED` y suma 1.
+- [ ] Enviar dos veces la misma sesión → ambas `201` con el mismo `session.id`, y `completedPomodoros` sube solo 1.
 - [ ] `endedAt` dentro de una hora → `400`.
 
 ### Ver las sesiones de una tarea
