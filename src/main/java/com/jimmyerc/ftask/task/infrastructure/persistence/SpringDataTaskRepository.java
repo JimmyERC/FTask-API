@@ -1,12 +1,14 @@
 package com.jimmyerc.ftask.task.infrastructure.persistence;
 
 import com.jimmyerc.ftask.task.domain.model.TaskStatus;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,6 +16,10 @@ import org.springframework.data.repository.query.Param;
 interface SpringDataTaskRepository extends JpaRepository<TaskJpaEntity, UUID> {
 
 	Optional<TaskJpaEntity> findByIdAndUserIdAndDeletedAtIsNull(UUID id, UUID userId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select t from TaskJpaEntity t where t.id = :id and t.userId = :userId and t.deletedAt is null")
+	Optional<TaskJpaEntity> findForUpdate(@Param("id") UUID id, @Param("userId") UUID userId);
 
 	@Query("select t from TaskJpaEntity t where t.projectId = :projectId and t.deletedAt is null "
 			+ "and (:status is null or t.status = :status) order by t.position, t.createdAt")
