@@ -12,6 +12,7 @@ import com.jimmyerc.ftask.task.domain.port.TaskRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -42,13 +43,20 @@ public class RecordSessionUseCase {
 	 * Records a finished focus session and updates the task: first session → task and project
 	 * {@code IN_PROGRESS}; completed session → one more Pomodoro; with {@code autoCompleteTasks},
 	 * reaching the estimate completes the task. Completed tasks accept sessions too.
+	 * <p>
+	 * The frontend sends a session again when it did not get the answer: the one already recorded
+	 * is returned and nothing changes. The task is locked so two copies at once count only one.
 	 */
 	@Transactional
 	public Result record(UUID userId, UUID taskId, Instant startedAt, Instant endedAt, SessionStatus status) {
-		Task task = findTask(userId, taskId);
+		Task task = tasks.findByIdAndUserIdForUpdate(taskId, userId).orElseThrow(TaskNotFoundException::new);
 		Instant now = clock.instant();
-		PomodoroSession session = sessions.save(
-				PomodoroSession.record(userId, taskId, startedAt, endedAt, status, now));
+		PomodoroSession received = PomodoroSession.record(userId, taskId, startedAt, endedAt, status, now);
+		Optional<PomodoroSession> recorded = sessions.findSameAs(received);
+		if (recorded.isPresent()) {
+			return new Result(recorded.get(), task);
+		}
+		PomodoroSession session = sessions.save(received);
 
 		boolean autoComplete = settings.get(userId).isAutoCompleteTasks();
 		TaskStatus before = task.getStatus();
