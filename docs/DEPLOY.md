@@ -1,6 +1,13 @@
-# Despliegue en Render
+# Despliegue
 
-Cada merge en `main` ejecuta el workflow **CD** (`.github/workflows/cd.yml`):
+| Pieza | Dónde | Cómo se actualiza |
+|---|---|---|
+| **API (producción)** | Northflank | Construye el `Dockerfile` de `main` en cada merge |
+| **API (respaldo)** | Render | Workflow **CD** de GitHub Actions |
+| **Base de datos y fotos** | Supabase | Flyway aplica las migraciones al arrancar la API |
+| **Web** | Render, [FTask-Web](https://github.com/JimmyERC/FTask-Web) | Su propio repositorio; reenvía `/api/*` a Northflank |
+
+Northflank y el workflow **CD** (`.github/workflows/cd.yml`) trabajan por separado: Northflank **no espera** a los tests del CD, así que hay que fusionar en `main` solo con la CI en verde. El CD hace esto:
 
 1. `./mvnw verify` (los mismos tests que la CI).
 2. Construye la imagen Docker y la publica en GHCR: `ghcr.io/jimmyerc/ftask-api`, con las etiquetas `latest` y `sha-<commit>`.
@@ -21,7 +28,7 @@ Flyway crea el esquema `ftask` y sus tablas en el primer arranque.
 
 ## 2. Gmail API
 
-El plan gratuito de Render **bloquea la salida SMTP** (puertos 465 y 587) desde el 26/09/2025, así que en producción los correos se envían con la **Gmail API** por HTTPS. Siguen saliendo desde tu Gmail, con el mismo límite de unos 500 destinatarios cada 24 h (la API ya limita el reenvío de códigos a 1 por minuto).
+El plan gratuito de Render **bloquea la salida SMTP** (puertos 465 y 587) desde el 26/09/2025. Para no depender del hosting, en producción los correos se envían con la **Gmail API** por HTTPS. Siguen saliendo desde tu Gmail, con el mismo límite de unos 500 destinatarios cada 24 h (la API ya limita el reenvío de códigos a 1 por minuto).
 
 Hay que hacerlo una sola vez:
 
@@ -51,21 +58,14 @@ El scope `gmail.send` solo permite **enviar**: la API no puede leer tu correo.
 
 `MAIL_PASSWORD` (la contraseña de aplicación) ya no hace falta en producción. Solo se usa si vuelves a SMTP con `MAIL_TRANSPORT=smtp`, por ejemplo en un plan de pago.
 
-Si algún día los correos dejan de salir y el log dice `Google refused the Gmail refresh token`, el token se revocó (por ejemplo, al cambiar la contraseña de Google): repite el paso 5 y actualiza `GMAIL_REFRESH_TOKEN` en Render.
+Si algún día los correos dejan de salir y el log dice `Google refused the Gmail refresh token`, el token se revocó (por ejemplo, al cambiar la contraseña de Google): repite el paso 5 y actualiza `GMAIL_REFRESH_TOKEN` en Northflank y en Render.
 
-## 3. La imagen en GHCR
+## 3. Servicio en Northflank (producción)
 
-El primer merge en `main` crea el paquete `ftask-api` en GHCR, privado por defecto. Elige una opción:
-
-- **Hacerlo público (recomendado, el repo ya es público y la imagen no lleva secretos):** GitHub → tu perfil → *Packages* → `ftask-api` → *Package settings* → *Change visibility* → Public.
-- **Dejarlo privado:** crea un token clásico de GitHub con permiso `read:packages` y regístralo en Render (**Settings → Registry Credentials**, usuario `JimmyERC`, registro GitHub).
-
-## 4. Servicio web en Render
-
-1. **New → Web Service → Existing image**: `ghcr.io/jimmyerc/ftask-api:latest` (y la credencial del paso 3 si el paquete es privado).
-2. Plan **Free** y región cercana a la de Supabase.
-3. **Health Check Path:** `/actuator/health`.
-4. **Environment** (nunca en el repo):
+1. Crea un proyecto y, dentro, un **Combined service** (construye y ejecuta) conectado al repositorio `FTask-API`, rama `main`.
+2. **Build:** `Dockerfile` en la raíz del repositorio.
+3. **Puerto:** `8080`, HTTP y público.
+4. **Variables de entorno** (nunca en el repo):
 
    | Variable | Valor |
    |---|---|
@@ -75,10 +75,30 @@ El primer merge en `main` crea el paquete `ftask-api` en GHCR, privado por defec
    | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Paso 1 |
    | `SWAGGER_ENABLED` | Opcional, `true` para publicar Swagger UI |
 
-   La imagen ya fija `SPRING_PROFILES_ACTIVE=prod`, y Render pasa el puerto en `PORT`.
+   La imagen ya fija `SPRING_PROFILES_ACTIVE=prod`.
+5. Comprueba `https://<dominio de Northflank>/actuator/health` → `{"status":"UP"}`.
+6. En la web, apunta la regla `/api/*` a ese dominio (está en el README de FTask-Web).
+
+Para saber qué versión está en marcha, mira el commit en **Currently deployed**, en la página del servicio.
+
+Los pasos 4 a 6 solo hacen falta para el respaldo en Render.
+
+## 4. La imagen en GHCR
+
+El primer merge en `main` crea el paquete `ftask-api` en GHCR, privado por defecto. Elige una opción:
+
+- **Hacerlo público (recomendado, el repo ya es público y la imagen no lleva secretos):** GitHub → tu perfil → *Packages* → `ftask-api` → *Package settings* → *Change visibility* → Public.
+- **Dejarlo privado:** crea un token clásico de GitHub con permiso `read:packages` y regístralo en Render (**Settings → Registry Credentials**, usuario `JimmyERC`, registro GitHub).
+
+## 5. Servicio de respaldo en Render
+
+1. **New → Web Service → Existing image**: `ghcr.io/jimmyerc/ftask-api:latest` (y la credencial del paso 4 si el paquete es privado).
+2. Plan **Free** y región cercana a la de Supabase.
+3. **Health Check Path:** `/actuator/health`.
+4. **Environment:** las mismas variables que en Northflank, incluido el mismo `JWT_SECRET` para que las sesiones sirvan en ambos. Render pasa el puerto en `PORT`.
 5. Crea el servicio y comprueba `https://<servicio>.onrender.com/actuator/health` → `{"status":"UP"}`.
 
-## 5. Deploy Hook en GitHub
+## 6. Deploy Hook en GitHub
 
 1. Render → el servicio → **Settings → Deploy Hook**: copia la URL.
 2. GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret**: `RENDER_DEPLOY_HOOK_URL` con esa URL.
@@ -107,5 +127,6 @@ Luego `curl http://localhost:8080/actuator/health` → `{"status":"UP"}`. Con `M
 
 ## Notas
 
-- El plan gratuito de Render duerme el servicio tras ~15 min sin peticiones; la primera petición tarda unos 30–60 s en despertarlo.
+- Northflank no duerme el servicio. Tras un reinicio, la API tarda unos 3 minutos en arrancar.
+- El plan gratuito de Render sí duerme el servicio tras ~15 min sin peticiones; la primera petición tarda unos 30–60 s en despertarlo.
 - La memoria de la JVM se ajusta al contenedor (`MaxRAMPercentage=75`) para caber en los 512 MB del plan gratuito.
