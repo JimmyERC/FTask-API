@@ -8,14 +8,14 @@ Este documento explica cómo se trabaja en **FTask API**: cómo se nombran las r
 
 | Rama | Propósito | ¿Quién escribe en ella? |
 |---|---|---|
-| `main` | Producción. Cada merge se despliega automáticamente en Render. | Solo PRs desde `development`. |
+| `main` | Producción. Cada merge se despliega automáticamente en Northflank (y en el respaldo de Render). | Solo PRs desde `development`. |
 | `development` | Integración. Aquí se juntan las funcionalidades terminadas. Es la rama por defecto. | Solo PRs desde ramas de trabajo. |
 | `feature/*`, `fix/*`, … | Ramas de trabajo, una por issue. Se borran al fusionarse. | Commits directos. |
 
 `main` y `development` están **protegidas**: no se puede hacer push directo, borrarlas ni forzar push (`--force`). Todo cambio entra mediante un Pull Request.
 
 ```
-feature/12-user-registration ──PR──▶ development ──PR (release)──▶ main ──▶ Render
+feature/12-user-registration ──PR──▶ development ──PR (release)──▶ main ──▶ Northflank
 ```
 
 1. Toda rama de trabajo nace de `development` actualizado.
