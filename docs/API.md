@@ -15,6 +15,7 @@ Referencia de todos los endpoints de la API y cómo probarlos. Se actualiza en e
 - [Listas del año](#listas-del-año)
 - [Convertir en tarea o proyecto](#convertir-en-tarea-o-proyecto)
 - [Configuración Pomodoro](#configuración-pomodoro)
+- [Ciclo Pomodoro](#ciclo-pomodoro)
 - [Sesiones Pomodoro](#sesiones-pomodoro)
 - [Métricas](#métricas)
 - [Estimación de finalización](#estimación-de-finalización)
@@ -1042,6 +1043,76 @@ Todos los campos son opcionales; solo cambia lo que envíes.
 - [ ] `300` minutos se acepta; `301` o `0` → `400`.
 - [ ] `longBreakInterval` `10` se acepta; `11` o `0` → `400`.
 - [ ] Cambiar la configuración de un usuario no afecta a la de otro.
+
+---
+
+## Ciclo Pomodoro
+
+Todos necesitan `Authorization: Bearer {{accessToken}}`.
+
+El ciclo son los Pomodoros que van hasta el descanso largo. La API decide en cuál está el usuario y qué descanso toca; el frontend solo lo muestra. Es independiente de las sesiones: no las lee ni las cambia, y tampoco las métricas.
+
+El ciclo empieza de nuevo:
+- Al llegar al descanso largo, se tome o se salte.
+- Si entre el fin del último Pomodoro completado y el inicio del siguiente pasa **más del doble** del descanso largo (con 15 min, más de 30). El cambio de día no influye.
+- Cuando el usuario lo reinicia.
+
+### Ver el ciclo
+
+`GET {{baseUrl}}/api/v1/pomodoro/cycle`
+
+**Respuesta `200`:** el lugar que ocupa un Pomodoro que empiece **ahora**. Los tres endpoints devuelven lo mismo.
+
+```json
+{
+  "round": 1,
+  "interval": 4,
+  "nextBreak": "SHORT",
+  "idleLimitMinutes": 30
+}
+```
+
+| Campo | Significado |
+|---|---|
+| `round` | Número del Pomodoro en el ciclo, de `1` a `interval` |
+| `interval` | Pomodoros por ciclo (`longBreakInterval`) |
+| `nextBreak` | Descanso que toca al completar ese Pomodoro: `SHORT` o `LONG` |
+| `idleLimitMinutes` | Inactividad máxima sin perder el ciclo. El frontend también la usa para descartar un Pomodoro que pasa más tiempo en pausa |
+
+El frontend lo pide al iniciar un Pomodoro y guarda `nextBreak` para cuando termine.
+
+### Contar un Pomodoro completado
+
+`POST {{baseUrl}}/api/v1/pomodoro/cycle/completed`
+
+```json
+{ "startedAt": "2026-12-21T18:00:00Z", "endedAt": "2026-12-21T18:32:00Z" }
+```
+
+- Se envía al completar cualquier Pomodoro, **con o sin tarea**. Si tiene tarea, su sesión se registra además en `/tasks/{{taskId}}/sessions`.
+- `startedAt` es la hora en que se pulsó empezar, **sin descontar las pausas**. Por eso puede ser distinta de la de la sesión.
+- Los Pomodoros interrumpidos o descartados no se envían.
+
+**Respuesta `200`:** el ciclo para el siguiente Pomodoro. Tras el último del ciclo, `round` vuelve a `1`.
+
+Si `endedAt` no es posterior al del último Pomodoro contado, no suma nada: así se puede reenviar si se pierde la respuesta.
+
+**Errores**
+- `400`: falta algún campo, `endedAt` no es posterior a `startedAt` o está en el futuro (se toleran 2 min de diferencia de reloj).
+
+### Reiniciar el ciclo
+
+`POST {{baseUrl}}/api/v1/pomodoro/cycle/reset`
+
+Sin body. **Respuesta `200`:** el ciclo en `round: 1`. Las sesiones y las métricas no cambian.
+
+**Qué validar**
+- [ ] Un usuario nuevo está en `round: 1`.
+- [ ] Con el intervalo en 4, tras completar 3 → `round: 4` y `nextBreak: "LONG"`; tras el cuarto → `round: 1`.
+- [ ] Con 15 min de descanso largo, a los 30 min justos el ciclo sigue; después, `round: 1`.
+- [ ] Cambiar `longBreakMinutes` a 20 → `idleLimitMinutes: 40`.
+- [ ] Enviar dos veces el mismo Pomodoro → solo cuenta uno.
+- [ ] Reiniciar → `round: 1`, y `GET /metrics` responde lo mismo que antes.
 
 ---
 
