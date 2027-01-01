@@ -62,9 +62,26 @@ class TaskController {
 	@Operation(summary = "List all my tasks, or only those without a project")
 	@GetMapping("/tasks")
 	List<TaskResponse> listAll(@CurrentUserId UUID userId, @RequestParam(required = false) TaskStatus status,
-			@RequestParam(defaultValue = "false") boolean withoutProject) {
-		var found = withoutProject ? tasks.listWithoutProject(userId, status) : tasks.listAll(userId, status);
+			@RequestParam(defaultValue = "false") boolean withoutProject,
+			@RequestParam(defaultValue = "false") boolean includeCleared) {
+		var found = withoutProject
+				? tasks.listWithoutProject(userId, status)
+				: tasks.listAll(userId, status, includeCleared);
 		return found.stream().map(TaskResponse::from).toList();
+	}
+
+	@Operation(summary = "Take the completed tasks of a project out of the lists, keeping the metrics")
+	@PostMapping("/projects/{projectId}/tasks/clear-completed")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void clearCompleted(@CurrentUserId UUID userId, @PathVariable UUID projectId) {
+		tasks.clearCompleted(userId, projectId);
+	}
+
+	@Operation(summary = "Take the completed tasks without a project out of the lists, keeping the metrics")
+	@PostMapping("/tasks/clear-completed")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void clearCompletedWithoutProject(@CurrentUserId UUID userId) {
+		tasks.clearCompleted(userId, null);
 	}
 
 	@Operation(summary = "Get a task")

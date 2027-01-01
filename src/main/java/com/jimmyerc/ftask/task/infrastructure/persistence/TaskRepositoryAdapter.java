@@ -54,8 +54,19 @@ class TaskRepositoryAdapter implements TaskRepository {
 	}
 
 	@Override
-	public List<Task> findAllByUserId(UUID userId, TaskStatus status) {
-		return jpa.findActiveByUser(userId, status).stream().map(TaskRepositoryAdapter::toDomain).toList();
+	public List<Task> findAllByUserId(UUID userId, TaskStatus status, boolean includeCleared) {
+		return jpa.findActiveByUser(userId, status, includeCleared).stream().map(TaskRepositoryAdapter::toDomain)
+				.toList();
+	}
+
+	@Override
+	public void clearCompletedByProjectId(UUID projectId, Instant now) {
+		jpa.clearCompletedByProject(projectId, now);
+	}
+
+	@Override
+	public void clearCompletedWithoutProject(UUID userId, Instant now) {
+		jpa.clearCompletedWithoutProject(userId, now);
 	}
 
 	@Override
@@ -78,14 +89,15 @@ class TaskRepositoryAdapter implements TaskRepository {
 		return new TaskJpaEntity(task.getId(), task.getProjectId(), task.getUserId(), task.getName(),
 				task.getDescription(), task.getEstimatedPomodoros(), task.getCompletedPomodoros(), task.getStatus(),
 				task.getPosition(), task.getCreatedAt(), task.getUpdatedAt(), task.getCompletedAt(),
-				task.getStatusBeforeProjectCompletion(), task.getDeletedAt());
+				task.getStatusBeforeProjectCompletion(), task.getClearedAt(), task.getDeletedAt());
 	}
 
 	private static Task toDomain(TaskJpaEntity entity) {
 		return Task.restore(entity.getId(), entity.getProjectId(), entity.getUserId(), entity.getName(),
 				entity.getDescription(), entity.getEstimatedPomodoros(), entity.getCompletedPomodoros(),
 				entity.getStatus(), entity.getPosition(), entity.getCreatedAt(), entity.getUpdatedAt(),
-				entity.getCompletedAt(), entity.getStatusBeforeProjectCompletion(), entity.getDeletedAt());
+				entity.getCompletedAt(), entity.getStatusBeforeProjectCompletion(), entity.getClearedAt(),
+				entity.getDeletedAt());
 	}
 
 }
