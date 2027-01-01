@@ -513,6 +513,8 @@ En tu orden (`position`). Filtro opcional `status`.
 
 `GET {{baseUrl}}/api/v1/tasks?withoutProject=true` (solo las que no tienen proyecto)
 
+`GET {{baseUrl}}/api/v1/tasks?includeCleared=true` (también las completadas que se limpiaron; no se aplica con `withoutProject=true`)
+
 Todas tus tareas, con y sin proyecto, en orden de creación; con `withoutProject=true`, en tu orden. Los filtros se pueden combinar. Útil para ver qué tienes pendiente sin entrar proyecto por proyecto.
 
 **Qué validar**
@@ -578,6 +580,23 @@ Efectos sobre el proyecto:
 
 **Qué validar**
 - [ ] Después, `GET /tasks/{{taskId}}` → `404` y no aparece en las listas.
+
+### Limpiar las tareas completadas
+
+`POST {{baseUrl}}/api/v1/projects/{{projectId}}/tasks/clear-completed` (las de un proyecto)
+
+`POST {{baseUrl}}/api/v1/tasks/clear-completed` (las que no tienen proyecto)
+
+Sin body. **Respuesta `204`**, también si no había ninguna.
+
+Las tareas `COMPLETED` dejan de aparecer en las listas, pero **no se eliminan**: siguen contando en las métricas, en los Pomodoros de su proyecto y como completadas en la semana o en el año. `GET /tasks?includeCleared=true` también las devuelve. Reabrir una la devuelve a su lista; reabrir su proyecto no.
+
+**Errores:** `404` si el proyecto no existe o es de otro usuario.
+
+**Qué validar**
+- [ ] Desaparecen las completadas y se quedan las demás.
+- [ ] `GET /metrics` y los Pomodoros del proyecto responden lo mismo que antes.
+- [ ] Limpiar un proyecto no toca las tareas de otro ni las que no tienen proyecto.
 
 ---
 

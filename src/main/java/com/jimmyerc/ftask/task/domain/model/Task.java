@@ -26,11 +26,13 @@ public class Task {
 	private Instant completedAt;
 	/** Set only while the task is completed because its project was: lets the project reopen it as it was. */
 	private TaskStatus statusBeforeProjectCompletion;
+	/** Completed and taken out of the lists; it still counts everywhere else. */
+	private Instant clearedAt;
 	private Instant deletedAt;
 
 	private Task(UUID id, UUID projectId, UUID userId, String name, String description, int estimatedPomodoros,
 			int completedPomodoros, TaskStatus status, int position, Instant createdAt, Instant updatedAt,
-			Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
+			Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant clearedAt, Instant deletedAt) {
 		this.id = Objects.requireNonNull(id);
 		this.projectId = projectId;
 		this.userId = Objects.requireNonNull(userId);
@@ -44,6 +46,7 @@ public class Task {
 		this.updatedAt = Objects.requireNonNull(updatedAt);
 		this.completedAt = completedAt;
 		this.statusBeforeProjectCompletion = statusBeforeProjectCompletion;
+		this.clearedAt = clearedAt;
 		this.deletedAt = deletedAt;
 	}
 
@@ -52,14 +55,16 @@ public class Task {
 			int position, Instant now) {
 		requirePositive(estimatedPomodoros);
 		return new Task(UUID.randomUUID(), projectId, userId, name.trim(), blankToNull(description),
-				estimatedPomodoros, 0, TaskStatus.PENDING, position, now, now, null, null, null);
+				estimatedPomodoros, 0, TaskStatus.PENDING, position, now, now, null, null, null, null);
 	}
 
 	public static Task restore(UUID id, UUID projectId, UUID userId, String name, String description,
 			int estimatedPomodoros, int completedPomodoros, TaskStatus status, int position, Instant createdAt,
-			Instant updatedAt, Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant deletedAt) {
+			Instant updatedAt, Instant completedAt, TaskStatus statusBeforeProjectCompletion, Instant clearedAt,
+			Instant deletedAt) {
 		return new Task(id, projectId, userId, name, description, estimatedPomodoros, completedPomodoros, status,
-				position, createdAt, updatedAt, completedAt, statusBeforeProjectCompletion, deletedAt);
+				position, createdAt, updatedAt, completedAt, statusBeforeProjectCompletion, clearedAt,
+				deletedAt);
 	}
 
 	public void rename(String name, Instant now) {
@@ -100,7 +105,10 @@ public class Task {
 		statusBeforeProjectCompletion = null;
 	}
 
-	/** Back to {@code IN_PROGRESS} if it has Pomodoros, otherwise to {@code PENDING}. */
+	/**
+	 * Back to {@code IN_PROGRESS} if it has Pomodoros, otherwise to {@code PENDING}; also back to
+	 * the lists if it was cleared.
+	 */
 	public void reopen(Instant now) {
 		if (status != TaskStatus.COMPLETED) {
 			throw new ConflictException("Only a completed task can be reopened");
@@ -108,6 +116,7 @@ public class Task {
 		status = hasPomodoros() ? TaskStatus.IN_PROGRESS : TaskStatus.PENDING;
 		completedAt = null;
 		statusBeforeProjectCompletion = null;
+		clearedAt = null;
 		updatedAt = now;
 	}
 

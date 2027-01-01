@@ -71,8 +71,8 @@ public class ManageTasksUseCase {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Task> listAll(UUID userId, TaskStatus status) {
-		return tasks.findAllByUserId(userId, status);
+	public List<Task> listAll(UUID userId, TaskStatus status, boolean includeCleared) {
+		return tasks.findAllByUserId(userId, status, includeCleared);
 	}
 
 	@Transactional(readOnly = true)
@@ -106,6 +106,22 @@ public class ManageTasksUseCase {
 		Task task = find(userId, taskId);
 		task.delete(clock.instant());
 		tasks.save(task);
+	}
+
+	/**
+	 * Takes the completed tasks out of the lists. They are not deleted, so the metrics and the
+	 * Pomodoros of the project stay the same.
+	 *
+	 * @param projectId null for the tasks without a project
+	 */
+	@Transactional
+	public void clearCompleted(UUID userId, UUID projectId) {
+		if (projectId == null) {
+			tasks.clearCompletedWithoutProject(userId, clock.instant());
+			return;
+		}
+		requireProject(userId, projectId);
+		tasks.clearCompletedByProjectId(projectId, clock.instant());
 	}
 
 	/** Renumbers the tasks of the project; a position past the end means last. */

@@ -61,6 +61,9 @@ class TaskJpaEntity {
 	@Column(name = "status_before_project_completion")
 	private TaskStatus statusBeforeProjectCompletion;
 
+	@Column(name = "cleared_at")
+	private Instant clearedAt;
+
 	@Column(name = "deleted_at")
 	private Instant deletedAt;
 
