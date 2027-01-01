@@ -63,6 +63,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Al **reabrirlas** vuelven a `IN_PROGRESS` si tienen Pomodoros (y eso reabre su proyecto) o a `PENDING` si no.
 - El usuario elige su orden dentro del proyecto, o entre las que no tienen proyecto. Una tarea nueva va al final.
 - Crear o reabrir una tarea en un proyecto completado reabre el proyecto.
+- Las completadas se pueden **limpiar** de una vez: salen de la lista, pero siguen contando en las métricas y en los Pomodoros de su proyecto.
 - Eliminación lógica.
 
 ### Plantillas de tareas
@@ -168,12 +169,14 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | `POST` | `/projects/{id}/tasks` | Crear una tarea en un proyecto |
 | `GET` | `/projects/{id}/tasks?status=` | Listar las tareas de un proyecto |
 | `POST` | `/tasks` | Crear una tarea sin proyecto |
-| `GET` | `/tasks?status=&withoutProject=` | Listar todas mis tareas, o solo las que no tienen proyecto |
+| `GET` | `/tasks?status=&withoutProject=&includeCleared=` | Listar todas mis tareas, o solo las que no tienen proyecto |
 | `GET` | `/tasks/{id}` | Ver una tarea |
 | `PATCH` | `/tasks/{id}` | Editar nombre, descripción o estimación |
 | `POST` | `/tasks/{id}/complete` | Completar la tarea |
 | `POST` | `/tasks/{id}/reopen` | Reabrir la tarea |
 | `DELETE` | `/tasks/{id}` | Eliminar la tarea |
+| `POST` | `/projects/{id}/tasks/clear-completed` | Quitar de la lista las tareas completadas de un proyecto |
+| `POST` | `/tasks/clear-completed` | Quitar de la lista las completadas sin proyecto |
 | **Plantillas de tareas** | | |
 | `GET` | `/task-templates` | Listar mis plantillas con sus tareas |
 | `POST` | `/task-templates` | Crear una plantilla |
@@ -223,7 +226,7 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 |---|---|
 | **User** | email, username, passwordHash, profilePicturePath, emailVerified, timezone, createdAt, updatedAt |
 | **Project** | user, name, description, status, createdAt, updatedAt, completedAt, deletedAt |
-| **Task** | project (opcional), user, name, description, estimatedPomodoros, completedPomodoros, status, position, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, deletedAt |
+| **Task** | project (opcional), user, name, description, estimatedPomodoros, completedPomodoros, status, position, statusBeforeProjectCompletion, createdAt, updatedAt, completedAt, clearedAt, deletedAt |
 | **TaskTemplate** | user, name, tasks (name, description, estimatedPomodoros), createdAt |
 | **WeekItem** | user, title, date, category (`GENERAL`, `ESSENTIAL`, `NOT_ESSENTIAL`), position, createdAt, doneAt, project, task |
 | **GoalList** | user, year, createdAt |
