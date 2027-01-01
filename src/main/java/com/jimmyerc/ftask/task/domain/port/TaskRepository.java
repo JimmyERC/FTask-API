@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Deleted tasks are never returned. */
+/** Deleted tasks are never returned, and cleared ones are left out of the lists. */
 public interface TaskRepository {
 
 	Task save(Task task);
@@ -29,13 +29,17 @@ public interface TaskRepository {
 	List<Task> findAllWithoutProject(UUID userId, TaskStatus status);
 
 	/** Every task of the user, with or without a project, in creation order; {@code status} null means every status. */
-	List<Task> findAllByUserId(UUID userId, TaskStatus status);
+	List<Task> findAllByUserId(UUID userId, TaskStatus status, boolean includeCleared);
+
+	void clearCompletedByProjectId(UUID projectId, Instant now);
+
+	void clearCompletedWithoutProject(UUID userId, Instant now);
 
 	void deleteAllByProjectId(UUID projectId, Instant now);
 
 	boolean anyWithPomodoros(UUID projectId);
 
-	/** Sums by project; projects without tasks are left out. */
+	/** Sums by project, with the cleared tasks; projects without tasks are left out. */
 	Map<UUID, ProjectPomodoros> sumPomodoros(Collection<UUID> projectIds);
 
 }

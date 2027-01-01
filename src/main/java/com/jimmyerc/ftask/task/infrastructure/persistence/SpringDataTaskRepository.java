@@ -22,16 +22,18 @@ interface SpringDataTaskRepository extends JpaRepository<TaskJpaEntity, UUID> {
 	Optional<TaskJpaEntity> findForUpdate(@Param("id") UUID id, @Param("userId") UUID userId);
 
 	@Query("select t from TaskJpaEntity t where t.projectId = :projectId and t.deletedAt is null "
-			+ "and (:status is null or t.status = :status) order by t.position, t.createdAt")
+			+ "and t.clearedAt is null and (:status is null or t.status = :status) order by t.position, t.createdAt")
 	List<TaskJpaEntity> findActiveByProject(@Param("projectId") UUID projectId, @Param("status") TaskStatus status);
 
 	@Query("select t from TaskJpaEntity t where t.userId = :userId and t.projectId is null and t.deletedAt is null "
-			+ "and (:status is null or t.status = :status) order by t.position, t.createdAt")
+			+ "and t.clearedAt is null and (:status is null or t.status = :status) order by t.position, t.createdAt")
 	List<TaskJpaEntity> findActiveWithoutProject(@Param("userId") UUID userId, @Param("status") TaskStatus status);
 
 	@Query("select t from TaskJpaEntity t where t.userId = :userId and t.deletedAt is null "
+			+ "and (:includeCleared = true or t.clearedAt is null) "
 			+ "and (:status is null or t.status = :status) order by t.createdAt")
-	List<TaskJpaEntity> findActiveByUser(@Param("userId") UUID userId, @Param("status") TaskStatus status);
+	List<TaskJpaEntity> findActiveByUser(@Param("userId") UUID userId, @Param("status") TaskStatus status,
+			@Param("includeCleared") boolean includeCleared);
 
 	boolean existsByProjectIdAndDeletedAtIsNullAndCompletedPomodorosGreaterThan(UUID projectId, int pomodoros);
 
@@ -49,6 +51,18 @@ interface SpringDataTaskRepository extends JpaRepository<TaskJpaEntity, UUID> {
 		long getCompleted();
 
 	}
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("update TaskJpaEntity t set t.clearedAt = :now, t.updatedAt = :now where t.projectId = :projectId "
+			+ "and t.status = com.jimmyerc.ftask.task.domain.model.TaskStatus.COMPLETED "
+			+ "and t.clearedAt is null and t.deletedAt is null")
+	void clearCompletedByProject(@Param("projectId") UUID projectId, @Param("now") Instant now);
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("update TaskJpaEntity t set t.clearedAt = :now, t.updatedAt = :now where t.userId = :userId "
+			+ "and t.projectId is null and t.status = com.jimmyerc.ftask.task.domain.model.TaskStatus.COMPLETED "
+			+ "and t.clearedAt is null and t.deletedAt is null")
+	void clearCompletedWithoutProject(@Param("userId") UUID userId, @Param("now") Instant now);
 
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("update TaskJpaEntity t set t.deletedAt = :now, t.updatedAt = :now "
