@@ -4,7 +4,7 @@
 
 API REST con **Spring Boot** para organizar proyectos y tareas con la **técnica Pomodoro** integrada. Lleva la cuenta real de los Pomodoros de cada tarea, calcula métricas de productividad en la zona horaria del usuario y estima a qué hora terminarás lo que tienes pendiente.
 
-FTask nació como una herramienta personal: la uso para mi propio trabajo y estudio. También es un proyecto de portafolio, construido con prácticas de un equipo real: Clean Architecture, tests de integración contra PostgreSQL real, CI/CD y despliegue en contenedores. El frontend en Angular vivirá en un repositorio aparte.
+FTask nació como una herramienta personal: la uso para mi propio trabajo y estudio. También es un proyecto de portafolio, construido con prácticas de un equipo real: Clean Architecture, tests de integración contra PostgreSQL real, CI/CD y despliegue en contenedores. El frontend en Angular está en [FTask-Web](https://github.com/JimmyERC/FTask-Web) y se puede ver en <https://ftask-web.onrender.com>.
 
 ---
 
@@ -31,7 +31,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - **Métricas en la zona horaria del usuario:** "hoy" y "esta semana" significan lo mismo para quien vive en El Salvador que para quien vive en Tokio, cambios de horario incluidos.
 - **Errores homogéneos** con [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) en toda la API.
 - **Tests contra PostgreSQL real** con Testcontainers (más de 190 tests), ejecutados en cada Pull Request.
-- **Entrega continua:** cada merge en `main` se prueba, se publica como imagen Docker en GHCR y se despliega en Render.
+- **Entrega continua:** cada merge en `main` se despliega solo en Northflank. Además se prueba, se publica como imagen Docker en GHCR y actualiza un servicio de respaldo en Render.
 
 ---
 
@@ -92,6 +92,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Una sesión `COMPLETED` suma un Pomodoro a la tarea. Una `INTERRUPTED` no lo suma, pero guarda su duración real para las métricas de tiempo.
 - También se pueden registrar sesiones en tareas completadas: siguen `COMPLETED` y suman Pomodoros (útil cuando la estimación se quedó corta).
 - Si la misma sesión llega dos veces, por un reintento del frontend, se cuenta una sola.
+- El **ciclo** hasta el descanso largo lo lleva la API, aparte de las sesiones. Empieza de nuevo al llegar al descanso largo, a mano o tras una inactividad mayor que el doble de ese descanso; nunca por cambiar de día.
 - Los descansos no se registran; solo cuentan para la estimación de finalización.
 - Configuración por usuario:
 
@@ -202,6 +203,9 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | **Pomodoro** | | |
 | `GET` | `/pomodoro/settings` | Ver mi configuración |
 | `PATCH` | `/pomodoro/settings` | Cambiar mi configuración (parcial) |
+| `GET` | `/pomodoro/cycle` | Qué Pomodoro del ciclo toca y qué descanso le sigue |
+| `POST` | `/pomodoro/cycle/completed` | Contar un Pomodoro completado en el ciclo |
+| `POST` | `/pomodoro/cycle/reset` | Reiniciar el ciclo |
 | `POST` | `/tasks/{id}/sessions` | Registrar una sesión de concentración terminada |
 | `GET` | `/tasks/{id}/sessions` | Ver las sesiones de una tarea |
 | **Métricas** | | |
@@ -227,6 +231,7 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 | **GoalItem** | section, user, title, date, recurring, position, createdAt, doneAt, project, task |
 | **PomodoroSession** | user, task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`), createdAt |
 | **PomodoroSettings** | user, focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, autoStartBreaks, autoStartFocus |
+| **PomodoroCycle** | user, completed, lastCompletedAt |
 | **OtpCode** | user, codeHash, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, attempts, used |
 | **RefreshToken** | user, tokenHash, expiresAt, revokedAt |
 
@@ -249,7 +254,7 @@ com.jimmyerc.ftask
 ├── template    // Task templates (depends on task)
 ├── week        // To-dos of the week, without Pomodoros
 ├── goal        // Yearly lists with sections, without Pomodoros
-├── pomodoro    // Settings and focus sessions
+├── pomodoro    // Settings, cycle and focus sessions
 └── metrics     // Period metrics and finish estimation (read-only)
 
 Each module:
@@ -276,7 +281,7 @@ Each module:
 | Correo | Gmail API (OAuth 2.0, HTTPS) en producción; SMTP con Mailpit en local |
 | Documentación | springdoc-openapi (OpenAPI 3.1 + Swagger UI) |
 | Tests | JUnit 5, AssertJ, MockMvcTester, Testcontainers |
-| Build y despliegue | Maven Wrapper, Docker (multi-stage), GitHub Actions, GHCR, Render |
+| Build y despliegue | Maven Wrapper, Docker (multi-stage), GitHub Actions, GHCR, Northflank |
 
 ---
 
@@ -384,8 +389,10 @@ Workflows de GitHub Actions:
 | Workflow | Cuándo se ejecuta | Qué hace |
 |---|---|---|
 | **CI** (`ci.yml`) | Cada PR hacia `development` o `main`, y cada push a `development` | `./mvnw verify` con Java 25 |
-| **CD** (`cd.yml`) | Cada merge en `main` (y los tags `v*`) | Tests → imagen en GHCR → deploy en Render |
+| **CD** (`cd.yml`) | Cada merge en `main` (y los tags `v*`) | Tests → imagen en GHCR → deploy en Render (respaldo) |
 | **Dependabot** | Cada lunes | PRs con actualizaciones de Maven, GitHub Actions e imágenes Docker |
+
+Northflank no depende del CD: construye y despliega `main` por su cuenta en cada merge.
 
 El flujo de ramas y las convenciones de commits están en [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -393,15 +400,16 @@ El flujo de ramas y las convenciones de commits están en [CONTRIBUTING.md](CONT
 
 ## Despliegue
 
-La API se ejecuta en **Render** como contenedor Docker:
+La API se ejecuta en **Northflank** como contenedor Docker, construido desde el `Dockerfile` del repositorio:
 
 - La imagen se construye en dos etapas (JDK para compilar y JRE 25 Alpine para ejecutar) y corre con un usuario sin privilegios.
-- La base de datos y Storage están en **Supabase**, y los correos salen de **Gmail** a través de la Gmail API: el plan gratuito de Render bloquea el SMTP saliente.
-- Render vigila `/actuator/health`.
+- La base de datos y Storage están en **Supabase**, y los correos salen de **Gmail** a través de la Gmail API: va por HTTPS, así que funciona aunque el hosting bloquee el SMTP saliente.
+- La web, un sitio estático en Render, reenvía `/api/*` a la API: el navegador habla con un solo origen y no hace falta CORS.
+- Un segundo servicio en **Render**, con la misma base de datos, queda como respaldo.
 
-La configuración inicial, que se hace una sola vez, está paso a paso en [docs/DEPLOY.md](docs/DEPLOY.md): Supabase en la nube, la Gmail API, el paquete en GHCR, el servicio en Render y el *Deploy Hook*. Ahí también se explica cómo probar la imagen en local.
+La configuración inicial, que se hace una sola vez, está paso a paso en [docs/DEPLOY.md](docs/DEPLOY.md): Supabase en la nube, la Gmail API, el servicio en Northflank y el respaldo en Render. Ahí también se explica cómo probar la imagen en local.
 
-> El plan gratuito de Render duerme el servicio tras unos 15 min sin uso; la primera petición tarda 30–60 s en despertarlo.
+> Northflank no duerme el servicio, al contrario que el plan gratuito de Render. Tras un reinicio, la API tarda unos 3 minutos en arrancar.
 
 ---
 
@@ -414,12 +422,12 @@ La configuración inicial, que se hace una sola vez, está paso a paso en [docs/
 - [x] Métricas y estimación de finalización
 - [x] Documentación de la API (OpenAPI / Swagger)
 - [x] CI con GitHub Actions
-- [x] Despliegue en Render
+- [x] Despliegue en Northflank, con respaldo en Render
 - [x] Tareas de la semana
 - [x] Listas del año
 - [x] Convertir en tareas o proyectos
 - [x] Plantillas de tareas
-- [ ] Frontend en Angular (repositorio aparte)
+- [x] Frontend en Angular ([FTask-Web](https://github.com/JimmyERC/FTask-Web))
 
 ---
 
