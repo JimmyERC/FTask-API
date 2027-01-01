@@ -92,6 +92,7 @@ FTask nació como una herramienta personal: la uso para mi propio trabajo y estu
 - Una sesión `COMPLETED` suma un Pomodoro a la tarea. Una `INTERRUPTED` no lo suma, pero guarda su duración real para las métricas de tiempo.
 - También se pueden registrar sesiones en tareas completadas: siguen `COMPLETED` y suman Pomodoros (útil cuando la estimación se quedó corta).
 - Si la misma sesión llega dos veces, por un reintento del frontend, se cuenta una sola.
+- El **ciclo** hasta el descanso largo lo lleva la API, aparte de las sesiones. Empieza de nuevo al llegar al descanso largo, a mano o tras una inactividad mayor que el doble de ese descanso; nunca por cambiar de día.
 - Los descansos no se registran; solo cuentan para la estimación de finalización.
 - Configuración por usuario:
 
@@ -202,6 +203,9 @@ El detalle de cada endpoint (bodies, respuestas, errores y casos a validar) est�
 | **Pomodoro** | | |
 | `GET` | `/pomodoro/settings` | Ver mi configuración |
 | `PATCH` | `/pomodoro/settings` | Cambiar mi configuración (parcial) |
+| `GET` | `/pomodoro/cycle` | Qué Pomodoro del ciclo toca y qué descanso le sigue |
+| `POST` | `/pomodoro/cycle/completed` | Contar un Pomodoro completado en el ciclo |
+| `POST` | `/pomodoro/cycle/reset` | Reiniciar el ciclo |
 | `POST` | `/tasks/{id}/sessions` | Registrar una sesión de concentración terminada |
 | `GET` | `/tasks/{id}/sessions` | Ver las sesiones de una tarea |
 | **Métricas** | | |
@@ -227,6 +231,7 @@ Además, `GET /actuator/health` (sin prefijo y público) indica si la API está 
 | **GoalItem** | section, user, title, date, recurring, position, createdAt, doneAt, project, task |
 | **PomodoroSession** | user, task, startedAt, endedAt, status (`COMPLETED`, `INTERRUPTED`), createdAt |
 | **PomodoroSettings** | user, focusMinutes, shortBreakMinutes, longBreakMinutes, longBreakInterval, autoCompleteTasks, autoStartBreaks, autoStartFocus |
+| **PomodoroCycle** | user, completed, lastCompletedAt |
 | **OtpCode** | user, codeHash, purpose (`EMAIL_VERIFICATION`, `LOGIN`), expiresAt, attempts, used |
 | **RefreshToken** | user, tokenHash, expiresAt, revokedAt |
 
@@ -249,7 +254,7 @@ com.jimmyerc.ftask
 ├── template    // Task templates (depends on task)
 ├── week        // To-dos of the week, without Pomodoros
 ├── goal        // Yearly lists with sections, without Pomodoros
-├── pomodoro    // Settings and focus sessions
+├── pomodoro    // Settings, cycle and focus sessions
 └── metrics     // Period metrics and finish estimation (read-only)
 
 Each module:
